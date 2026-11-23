@@ -153,8 +153,8 @@ The realm definition lives in [`keycloak/todolist-realm.json`](keycloak/todolist
 | What | Value |
 |------|-------|
 | Realm | `todolist` |
-| Client | `todolist-client` (confidential, `Direct access grants`, client authorization) |
-| Client secret | `todolist-client-secret` |
+| Client | `todolist-api-client` (confidential, `Direct access grants`, client authorization) |
+| Client secret | `todolist-api-client-secret` |
 | User | `todolist-user` |
 | User password | `password` |
 | User roles | `TodoList:Read`, `TodoList:Write`, `Hangfire:Dashboard` (via the user `roles` attribute + `roles-mapper` on `todolist-client-dedicated`) |
@@ -166,8 +166,8 @@ Post: https://localhost:8443/realms/todolist/protocol/openid-connect/token
 
 With URL form:
 grant_type: password
-client_id: todolist-client
-client_secret: todolist-client-secret
+client_id: todolist-api-client
+client_secret: todolist-api-client-secret
 username: todolist-user
 password: password
 
@@ -176,7 +176,7 @@ password: password
 For the configuration in your dotnet application, you will need:
 
 Issuer: `https://localhost:8443/realms/todolist`
-Audience: `todolist-client`
+Audience: `todolist-api-client`
 
 ## Connecting an Agent to Development MCP
 
@@ -199,7 +199,7 @@ Run the following pi mcp registration script:
 ```bash
 
 pi mcp add todolist --url https://localhost:7160/mcp \
-  --oauth-client-id mcp-pi --oauth-callback-port 8765 \
+  --oauth-client-id todolist-mcp-client --oauth-callback-port 8765 \
   --description "Todo List API: list_open_todos and add_todo (Keycloak roles TodoList:Read/Write)."
 
 ```
