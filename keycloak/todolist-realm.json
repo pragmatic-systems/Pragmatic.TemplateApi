@@ -6,9 +6,12 @@
   "attributes": {
     "unmanaged-permission.enabled": "true"
   },
+  "defaultDefaultClientScopes": [
+    "todolist-client-dedicated"
+  ],
   "clients": [
     {
-      "clientId": "todolist-client",
+      "clientId": "todolist-api-client",
       "name": "Todo List API (local dev client)",
       "enabled": true,
       "protocol": "openid-connect",
@@ -16,7 +19,7 @@
       "publicClient": false,
       "directAccessGrantsEnabled": true,
       "authorizationServicesEnabled": true,
-      "secret": "todolist-client-secret",
+      "secret": "todolist-api-client-secret",
       "attributes": {
         "post.logout.redirect.uris": "+"
       },
@@ -26,6 +29,37 @@
         "email",
         "roles",
         "todolist-client-dedicated"
+      ]
+    },
+    {
+      "clientId": "todolist-mcp-client",
+      "name": "MCP client (OAuth 2.1 / PKCE)",
+      "description": "Public client for agent MCP OAuth sign-in. Code flow + PKCE + refresh tokens; loopback redirect.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://127.0.0.1:8765/callback"
+      ],
+      "webOrigins": [
+        "+"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "+"
+      },
+      "defaultClientScopes": [
+        "web-origins",
+        "profile",
+        "email",
+        "roles",
+        "todolist-client-dedicated"
+      ],
+      "optionalClientScopes": [
+        "offline_access"
       ]
     }
   ],
@@ -56,7 +90,7 @@
           "protocolMapper": "oidc-audience-mapper",
           "consentRequired": false,
           "config": {
-            "included.client.audience": "todolist-client",
+            "included.client.audience": "todolist-api-client",
             "included.client.audience.label": "true",
             "id.token.claim": "true",
             "access.token.claim": "true"
