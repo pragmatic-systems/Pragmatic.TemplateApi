@@ -42,6 +42,15 @@ public class TodoListController : ControllerBase
         return Ok(result);
     }
 
+    [HttpGet("v1/day-overview")]
+    [Authorize(Policy = Roles.TodoListRead)]
+    [EnableRateLimiting("Basic")]
+    public async Task<IActionResult> GetDayOverview(CancellationToken ct)
+    {
+        var result = await _mediator.Send(new GetDayOverview(), ct);
+        return Ok(result);
+    }
+
     [HttpPost("v1")]
     [Authorize(Policy = Roles.TodoListWrite)]
     [EnableRateLimiting("Basic")]

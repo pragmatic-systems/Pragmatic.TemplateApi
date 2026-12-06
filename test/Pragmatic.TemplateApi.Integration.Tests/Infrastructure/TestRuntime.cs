@@ -1,4 +1,5 @@
-﻿using System.Net.Http.Headers;
+﻿using System.Net;
+using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using DotNet.Testcontainers.Builders;
@@ -25,6 +26,8 @@ namespace Pragmatic.TemplateApi.Integration.Tests.Infrastructure;
 public class TestRuntime : IAsyncDisposable
 {
     public WireMockContainer? WireMockContainer { get; private set; }
+
+    public WiremockConfigurationClient? WiremockAdmin { get; private set; }
 
     public PostgreSqlContainer? PostgresContainer { get; private set; }
 
@@ -69,6 +72,8 @@ public class TestRuntime : IAsyncDisposable
     {
         if (WireMockContainer != null)
             await WireMockContainer.DisposeAsync();
+
+        WiremockAdmin = null;
 
         if (PostgresContainer != null)
             await PostgresContainer.DisposeAsync();
@@ -153,7 +158,46 @@ public class TestRuntime : IAsyncDisposable
 
         var wiremockAdmin = new WiremockConfigurationClient(WireMockContainer.CreateWireMockAdminClient());
         await wiremockAdmin.ConfigureOIDCWellKnown(jwtIssuer);
+        await wiremockAdmin.ConfigureLlmChatCompletions(HttpStatusCode.OK, LlmTestStubs.DefaultResponse);
+
+        WiremockAdmin = wiremockAdmin;
     }
+
+    /// <summary>
+    /// Restores the LLM stub to a successful 200 response and clears the captured request log.
+    /// </summary>
+    public async Task RestoreLlmSuccess()
+    {
+        var admin = WiremockAdmin ?? throw new InvalidOperationException(
+            "TestRuntime has not been initialized. Call InitializeAsync() before using the LLM stub.");
+
+        await admin.ConfigureLlmChatCompletions(HttpStatusCode.OK, LlmTestStubs.DefaultResponse);
+        await admin.ResetLlmRequestLog();
+    }
+
+    /// <summary>
+    /// Makes the LLM stub fail with a 500, simulating an unavailable LM Studio instance.
+    /// </summary>
+    public Task FailLlmService()
+    {
+        var admin = WiremockAdmin ?? throw new InvalidOperationException(
+            "TestRuntime has not been initialized. Call InitializeAsync() before using the LLM stub.");
+
+        return admin.ConfigureLlmChatCompletions(HttpStatusCode.InternalServerError, "LM Studio is unavailable.");
+    }
+
+    public Task<List<string>> GetLlmRequestBodiesAsync()
+    {
+        var admin = WiremockAdmin ?? throw new InvalidOperationException(
+            "TestRuntime has not been initialized. Call InitializeAsync() before using the LLM stub.");
+
+        return admin.GetLlmRequestBodiesAsync();
+    }
+
+    public string GetPostgresConnectionString()
+        => PostgresContainer?.GetConnectionString()
+           ?? throw new InvalidOperationException(
+               "TestRuntime has not been initialized. Call InitializeAsync() before getting the Postgres connection string.");
 
     private WebApplicationFactory<Api.Program> ConfigureSubjectApi(PostgreSqlContainer postgresContainer, IContainer rustFsContainer)
     {
@@ -187,6 +231,11 @@ public class TestRuntime : IAsyncDisposable
                         { "Storage:SecretAccessKey", "secret" },
                         { "Storage:Region", "us-east-1" },
                         { "Storage:Bucket", "uploads" },
+
+                        // LLM (LM Studio stubbed in WireMock)
+                        { "Llm:Endpoint", $"{AuthServer}/v1" },
+                        { "Llm:Model", "test-model" },
+                        { "Llm:TimeoutSeconds", "30" },
                     };
 
                     b.Add(config);

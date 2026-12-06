@@ -13,6 +13,8 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Pragmatic.CQRS;
 using Pragmatic.TemplateApi.Core.Handlers;
+using Pragmatic.TemplateApi.Core.Model;
+using Pragmatic.TemplateApi.Core.Services;
 using Pragmatic.TemplateApi.Core.Validators;
 using Pragmatic.TemplateApi.Database;
 using Prometheus;
@@ -93,6 +95,32 @@ public static class ConfigurationExtensions
         });
 
         return app;
+    }
+
+    public static IServiceCollection WithLlm(this IServiceCollection services, IConfiguration configuration)
+    {
+        var section = configuration.GetSection(LlmOptions.SectionName);
+
+        services.Configure<LlmOptions>(section);
+
+        services.AddOptions<LlmOptions>()
+            .Validate(options =>
+                !string.IsNullOrWhiteSpace(options.Endpoint) &&
+                !string.IsNullOrWhiteSpace(options.Model),
+                "Llm requires Endpoint and Model to be configured.")
+            .ValidateOnStart();
+
+        var options = section.Get<LlmOptions>() ?? new LlmOptions();
+
+        services.AddHttpClient(LlmClient.ClientName, client =>
+        {
+            client.BaseAddress = new Uri(options.Endpoint.TrimEnd('/') + "/");
+            client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
+        });
+
+        services.AddScoped<ILlmClient, LlmClient>();
+
+        return services;
     }
 
     public static IServiceCollection WithValidators(this IServiceCollection services)

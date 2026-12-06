@@ -11,6 +11,7 @@ using Pragmatic.TemplateApi.Api.Auth;
 using Pragmatic.TemplateApi.Core.Model;
 using Pragmatic.TemplateApi.Database.Model;
 using Pragmatic.TemplateApi.Integration.Tests.Infrastructure.Auth;
+using Shouldly;
 
 namespace Pragmatic.TemplateApi.Integration.Tests.Infrastructure;
 
@@ -28,6 +29,8 @@ public class TestContext
     public List<TodoRecord>? TodoList { get; set; }
 
     public string? UploadedBlobName { get; set; }
+
+    public DayOverviewResult? DayOverview { get; private set; }
 
     /// <summary>
     /// Title of the todo item published to the RabbitMQ queue. Stored so it can be matched in the list.
@@ -262,6 +265,57 @@ public class TestContext
         {
             UploadedBlobName = result.BlobName;
         }
+    }
+
+    /// <summary>
+    /// Restores the LLM stub to a successful response, clears the captured request log,
+    /// then issues GET /todo-list/v1/day-overview as the current user.
+    /// </summary>
+    public async Task RequestDayOverviewAsync()
+    {
+        await _testRuntime.RestoreLlmSuccess();
+
+        using var client = _testRuntime.GetSubjectApi().CreateClient();
+        if (CurrentUser != null)
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", CurrentUser.UserJwt);
+
+        LastResponse = await RetryPolicy.ExecuteAsync(async () => await client.GetAsync("todo-list/v1/day-overview"));
+
+        if (LastResponse.IsSuccessStatusCode)
+        {
+            DayOverview = await LastResponse.Content.ReadFromJsonAsync<DayOverviewResult>();
+        }
+    }
+
+    /// <summary>
+    /// Makes the LLM stub fail, then issues GET /todo-list/v1/day-overview as the current user.
+    /// </summary>
+    public async Task RequestDayOverviewWhileLlmFailsAsync()
+    {
+        await _testRuntime.FailLlmService();
+
+        using var client = _testRuntime.GetSubjectApi().CreateClient();
+        if (CurrentUser != null)
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", CurrentUser.UserJwt);
+
+        LastResponse = await RetryPolicy.ExecuteAsync(async () => await client.GetAsync("todo-list/v1/day-overview"));
+    }
+
+    /// <summary>
+    /// Returns the parsed user prompt (JSON) sent to the LLM stub by the most recent
+    /// day-overview request.
+    /// </summary>
+    public async Task<JsonNode?> GetLlmUserPromptAsync()
+    {
+        var bodies = await _testRuntime.GetLlmRequestBodiesAsync();
+        bodies.Count.ShouldBe(1, "Expected exactly one captured LLM request");
+
+        var root = JsonNode.Parse(bodies.Single())!.AsObject();
+        var messages = root["messages"]!.AsArray().ToList();
+        var userContent = messages
+            .Single(m => m!["role"]!.GetValue<string>() == "user")["content"]!.GetValue<string>();
+
+        return JsonNode.Parse(userContent)!.AsObject();
     }
 
     /// <summary>

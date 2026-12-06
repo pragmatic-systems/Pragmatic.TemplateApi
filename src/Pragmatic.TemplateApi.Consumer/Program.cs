@@ -21,6 +21,7 @@ public class Program
             builder.Services.AddRabbitConsumer(builder.Configuration);
             builder.Services.WithValidators();
             builder.Services.WithMediatr();
+            builder.Services.WithLlm(builder.Configuration);
 
             var app = builder.Build();
 

@@ -36,6 +36,14 @@ public sealed class TodoListMcpTools
         return await _mediator.Send(new SelectTodo(user.GetUserId()), cancellationToken);
     }
 
+    [Description("Gets an AI overview of the user's day based on their open todo items.")]
+    [McpServerTool(Name = "get_day_overview", ReadOnly = true, Idempotent = true)]
+    public async Task<DayOverviewResult> GetDayOverview(IAuthorizationService authorization, ClaimsPrincipal user, CancellationToken cancellationToken)
+    {
+        await AuthorizeAsync(authorization, user, Roles.TodoListRead);
+        return await _mediator.Send(new GetDayOverview(), cancellationToken);
+    }
+
     [Description("Adds a new todo item with a title, an optional description and a due date (ISO-8601; stored as UTC).")]
     [McpServerTool(Name = "add_todo")]
     public async Task<TodoRecord> AddTodo(
