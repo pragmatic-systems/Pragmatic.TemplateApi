@@ -22,20 +22,6 @@ public sealed class DayOverviewStepDefinitions
         _testRuntime = testRuntime;
     }
 
-    // The shared Postgres instance accumulates rows across scenarios, and the day
-    // overview asserts exact counts, so every scenario starts from an empty list.
-    [BeforeScenario]
-    public void ClearExistingTodoItems()
-    {
-        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
-            .UseNpgsql(_testRuntime.GetPostgresConnectionString())
-            .Options;
-
-        using var context = new ApplicationDbContext(options);
-        context.TodoRecords.RemoveRange(context.TodoRecords);
-        context.SaveChanges();
-    }
-
     [When("We create {int} tasks? with increasing due dates")]
     public async Task WeCreateNTasksWithIncreasingDueDates(int count)
     {
