@@ -110,10 +110,10 @@ public static class ConfigurationExtensions
                 "Llm requires Endpoint and Model to be configured.")
             .ValidateOnStart();
 
-        var options = section.Get<LlmOptions>() ?? new LlmOptions();
-
-        services.AddHttpClient(LlmClient.ClientName, client =>
+        services.AddHttpClient(LlmClient.ClientName, (sp, client) =>
         {
+            // Resolved per client - needs lazy loading to support test config override.
+            var options = sp.GetRequiredService<IOptions<LlmOptions>>().Value;
             client.BaseAddress = new Uri(options.Endpoint.TrimEnd('/') + "/");
             client.Timeout = TimeSpan.FromSeconds(options.TimeoutSeconds);
         });

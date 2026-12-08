@@ -41,7 +41,7 @@ public sealed class TodoListMcpTools
     public async Task<DayOverviewResult> GetDayOverview(IAuthorizationService authorization, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         await AuthorizeAsync(authorization, user, Roles.TodoListRead);
-        return await _mediator.Send(new GetDayOverview(), cancellationToken);
+        return await _mediator.Send(new GetDayOverview(user.GetUserId()), cancellationToken);
     }
 
     [Description("Adds a new todo item with a title, an optional description and a due date (ISO-8601; stored as UTC).")]

@@ -8,7 +8,7 @@ namespace Pragmatic.TemplateApi.UnitTests;
 public class DayOverviewBuilderTests
 {
     private static TodoRecord Item(int i, DateTimeOffset due)
-        => TodoRecord.Create(Guid.NewGuid(), $"Task {i}", $"Details for task {i}", due);
+        => TodoRecord.Create(Guid.NewGuid(), "test-user", $"Task {i}", $"Details for task {i}", due);
 
     [Fact]
     public void UsesAllItemsWhenAtOrBelowLimit()

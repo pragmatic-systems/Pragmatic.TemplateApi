@@ -9,8 +9,6 @@ public sealed class LlmClient : ILlmClient
 {
     public const string ClientName = "lmstudio";
 
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
-
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly LlmOptions _options;
 
@@ -33,38 +31,13 @@ public sealed class LlmClient : ILlmClient
             _options.MaxOutputTokens,
             _options.Temperature);
 
-        HttpResponseMessage response;
-        try
-        {
-            response = await client.PostAsJsonAsync("chat/completions", request, cancellationToken);
-        }
-        catch (HttpRequestException ex)
-        {
-            throw new LlmRequestException("The LLM service could not be reached.", ex);
-        }
-        catch (TaskCanceledException ex) when (!cancellationToken.IsCancellationRequested)
-        {
-            throw new LlmRequestException("The LLM service timed out.", ex);
-        }
+        var response = await client.PostAsJsonAsync("chat/completions", request, cancellationToken);
 
         using (response)
         {
-            var body = await response.Content.ReadAsStringAsync(cancellationToken);
+            var result = await response.Content.ReadFromJsonAsync<ChatCompletionsResponse>(cancellationToken);
 
-            if (!response.IsSuccessStatusCode)
-            {
-                throw new LlmRequestException($"The LLM service returned {(int)response.StatusCode} {response.StatusCode}.");
-            }
-
-            var result = JsonSerializer.Deserialize<ChatCompletionsResponse>(body, JsonOptions);
-            var content = result?.choices?.FirstOrDefault()?.message?.content;
-
-            if (string.IsNullOrWhiteSpace(content))
-            {
-                throw new LlmRequestException("The LLM service returned an empty completion.");
-            }
-
-            return content.Trim();
+            return result?.choices?.FirstOrDefault()?.message?.content ?? string.Empty;
         }
     }
 

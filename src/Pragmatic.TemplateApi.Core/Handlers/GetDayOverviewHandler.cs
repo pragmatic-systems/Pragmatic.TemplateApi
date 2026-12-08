@@ -17,7 +17,7 @@ public class GetDayOverviewHandler : IRequestHandler<GetDayOverview, DayOverview
 
     public async Task<DayOverviewResult> Handle(GetDayOverview request, CancellationToken cancellationToken)
     {
-        var openItems = (await _mediator.Send(new SelectTodo(), cancellationToken)).ToList();
+        var openItems = (await _mediator.Send(new SelectTodo(request.UserId), cancellationToken)).ToList();
         var sample = DayOverviewBuilder.SelectSample(openItems);
 
         var overview = await _llmClient.CompleteAsync(
@@ -29,4 +29,4 @@ public class GetDayOverviewHandler : IRequestHandler<GetDayOverview, DayOverview
     }
 }
 
-public record GetDayOverview() : IRequest<DayOverviewResult>;
+public record GetDayOverview(string UserId) : IRequest<DayOverviewResult>;

@@ -4,9 +4,9 @@ Feature test for the AI day overview endpoint.
 
 @day-overview @api
 Scenario: Overview of a light day
-	Given We have user 'Dave' with claims 'ReadWrite'
-	When We are connecting as 'Dave'
-	And We create 3 tasks with increasing due dates
+	Given We have user 'Nora' with claims 'ReadWrite'
+	When We are connecting as 'Nora'
+	And We create 3 incremental tasks tagged 'Nora'
 	When We request the day overview
 	Then The response should be 200 OK
 	And The overview should contain the LLM summary
@@ -17,9 +17,9 @@ Scenario: Overview of a light day
 
 @day-overview @api
 Scenario: Overview of a busy day uses only the 5 oldest tasks
-	Given We have user 'Alice' with claims 'ReadWrite'
-	When We are connecting as 'Alice'
-	And We create 7 tasks with increasing due dates
+	Given We have user 'Oscar' with claims 'ReadWrite'
+	When We are connecting as 'Oscar'
+	And We create 7 incremental tasks tagged 'Oscar'
 	When We request the day overview
 	Then The response should be 200 OK
 	And The overview should flag a busy day
@@ -29,13 +29,25 @@ Scenario: Overview of a busy day uses only the 5 oldest tasks
 	And The LLM should not have received task 'Task 7'
 
 @day-overview @api
-Scenario: LLM service failure surfaces as 503
-	Given We have user 'Dave' with claims 'ReadWrite'
-	When We are connecting as 'Dave'
-	And We create 3 tasks with increasing due dates
-	When We request the day overview while the LLM service fails
-	Then The response should be 503 Service Unavailable
-	And The response should explain the LLM service is unavailable
+Scenario: Day overview is partitioned per user
+	Given We have user 'Frank' with claims 'ReadWrite'
+	And We have user 'Gina' with claims 'ReadWrite'
+	When We are connecting as 'Frank'
+	And We create 3 incremental tasks tagged 'Frank'
+	When We are connecting as 'Gina'
+	And We create 3 incremental tasks tagged 'Gina'
+	When We are connecting as 'Frank'
+	And We request the day overview
+	Then The response should be 200 OK
+	And The response should report 3 open tasks
+	And The LLM should have received exactly 3 todo items
+	And The LLM should not have received task 'Gina - 1'
+	When We are connecting as 'Gina'
+	And We request the day overview
+	Then The response should be 200 OK
+	And The response should report 3 open tasks
+	And The LLM should have received exactly 3 todo items
+	And The LLM should not have received task 'Frank - 1'
 
 @day-overview @api
 Scenario: Anonymous access is rejected

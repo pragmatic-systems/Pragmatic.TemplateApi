@@ -22,14 +22,14 @@ public sealed class DayOverviewStepDefinitions
         _testRuntime = testRuntime;
     }
 
-    [When("We create {int} tasks? with increasing due dates")]
-    public async Task WeCreateNTasksWithIncreasingDueDates(int count)
+    [When("We create {int} incremental tasks tagged {string}")]
+    public async Task WeCreateNTasksWithIncreasingDueDates(int count, string tag)
     {
         for (var i = 1; i <= count; i++)
         {
             var payload = new
             {
-                Title = $"Task {i}",
+                Title = $"{tag} - {i}",
                 Description = $"Details for task {i}",
                 DueDate = DateTime.Today.AddDays(i),
             };
