@@ -274,10 +274,15 @@ public class TestContext
         var title = $"Queue-Imported-Task-{Guid.NewGuid():N}";
         PublishedTodoTitle = title;
 
+        // Producers must carry the user id on the wire; use the current user's 'sub' claim.
+        var userId = CurrentUser?.SubjectId
+            ?? throw new InvalidOperationException("No authenticated user is connected; the queue message requires a user id.");
+
         await _testRuntime.PublishTodoItemToQueue(
             title,
             "Imported via the RabbitMQ message queue.",
-            DateTime.UtcNow.Date.AddDays(1));
+            DateTime.UtcNow.Date.AddDays(1),
+            userId);
     }
 
     /// <summary>

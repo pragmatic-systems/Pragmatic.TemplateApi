@@ -1,7 +1,7 @@
 ﻿using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Pragmatic.TemplateApi.Core.Handlers;
+using Pragmatic.TemplateApi.Core.Model;
 using Pragmatic.TemplateApi.Database.Model;
 using Pragmatic.TemplateApi.Integration.Tests.Infrastructure;
 using Reqnroll;
@@ -108,7 +108,8 @@ public sealed class McpApiFeatureStepDefinitions
             name = toolName,
             arguments = new
             {
-                insert = new InsertTodo(title, $"{title} (added via MCP)", DateTime.Parse(dueDate))
+                // No user id in the client arguments: the server derives it from the token's 'sub' claim.
+                insert = new InsertTodoDto(title, $"{title} (added via MCP)", DateTime.Parse(dueDate))
             }
         });
 

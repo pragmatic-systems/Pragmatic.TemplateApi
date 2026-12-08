@@ -53,10 +53,11 @@ To Create a project:
 
 ## Overview
 
-This solution contains a simple Todo List API with background Workerhost, a postgres DB, and a one-shot provisioning tool for databases, Hangfire schemas and S3 buckets.
+This solution contains a "simple" Todo List API with background Workerhost, a postgres DB, RabbitMq consumer and a one-shot provisioning tool for databases, Hangfire schemas and S3 buckets.
 
 ### Features
 * OpenIdConnect support for JWT based auth and RBAC.
+* Per user partitioning (based of OIDC `sub` claim).
 * `/_system/Ping`, `/_system/Health`, and `/_system/Metrics` endpoints for service observability.
 * One-shot provisioning tool (`Pragmatic.TemplateApi.Provisioning`) for the database schema, Hangfire tables and S3 bucket.
 * Unit Tests, Integration Tests and Benchmarks with packaged reports.
@@ -113,6 +114,8 @@ Password: local
 AMQP connection string: `amqp://local:local@localhost:5672`
 
 The durable `todo-message` queue on vhost `/` is pre-configured on startup via [`rabbitmq/definitions.json`](rabbitmq/definitions.json) (loaded with `load_definitions` from [`rabbitmq/rabbitmq.conf`](rabbitmq/rabbitmq.conf)).
+
+Producers publish a JSON `InsertTodo` payload (`title`, `description`, `dueDate`, `userId`). `userId` must be the OIDC `sub` claim of the user on whose behalf the item is created; the consumer validates it and dead-letters messages that lack one.
 
 ### Provisioning
 The `Pragmatic.TemplateApi.Provisioning` tool is the single, idempotent provisioning step for infrastructure. It:

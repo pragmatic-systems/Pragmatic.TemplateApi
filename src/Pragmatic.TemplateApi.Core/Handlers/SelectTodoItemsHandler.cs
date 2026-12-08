@@ -18,10 +18,10 @@ public class SelectTodoItemsHandler : IRequestHandler<SelectTodo, IEnumerable<To
     {
         return await _dbContext
             .TodoRecords
-            .Where(r => r.Open)
+            .Where(r => r.Open && r.UserId == request.UserId)
             .ToListAsync(cancellationToken);
     }
 }
 
-public record SelectTodo()
+public record SelectTodo(string UserId)
     : IRequest<IEnumerable<TodoRecord>>;

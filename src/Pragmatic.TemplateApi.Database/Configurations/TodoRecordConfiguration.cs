@@ -15,6 +15,11 @@ public class TodoRecordConfiguration : IEntityTypeConfiguration<TodoRecord>
             .ToTable("todo_list");
 
         entity
+            .Property(e => e.UserId)
+            .HasColumnName("user_id")
+            .IsRequired();
+
+        entity
             .Property(e => e.Version)
             .IsConcurrencyToken()
             .ValueGeneratedOnAddOrUpdate()

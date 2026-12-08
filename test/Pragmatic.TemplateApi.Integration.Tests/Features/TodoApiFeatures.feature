@@ -30,6 +30,29 @@ Scenario: Restricted Anonymous Access
 	And We create task 'New Task'
 	Then The response should be 401 Unauthorized
 	
+@todo-list @api
+Scenario: Todo items are partitioned per user
+	Given We have user 'Dave' with claims 'ReadWrite'
+	And We have user 'Eve' with claims 'ReadWrite'
+	When We are connecting as 'Dave'
+	And We create task 'Dave Task'
+	Then The response should be 200 OK
+	When We are connecting as 'Eve'
+	And We create task 'Eve Task'
+	Then The response should be 200 OK
+	When We are connecting as 'Dave'
+	And We get our TodoList
+	Then The response should be 200 OK
+	And The response should contain a Todo List
+	And The result contains a todo item titled 'Dave Task'
+	And The result does not contain a todo item titled 'Eve Task'
+	When We are connecting as 'Eve'
+	And We get our TodoList
+	Then The response should be 200 OK
+	And The response should contain a Todo List
+	And The result contains a todo item titled 'Eve Task'
+	And The result does not contain a todo item titled 'Dave Task'
+
 @todo-list @api @upload
 Scenario: Upload CSV and import todo items via background job
 	Given We have user 'Alice' with claims 'ReadWrite'

@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Authorization;
 using ModelContextProtocol.Server;
 using Pragmatic.CQRS;
 using Pragmatic.TemplateApi.Core.Handlers;
+using Pragmatic.TemplateApi.Core.Model;
 using Pragmatic.TemplateApi.Database.Model;
 using Pragmatic.TemplateApi.Instrumentation;
 
@@ -32,19 +33,22 @@ public sealed class TodoListMcpTools
     public async Task<IEnumerable<TodoRecord>> ListOpenTodos(IAuthorizationService authorization, ClaimsPrincipal user, CancellationToken cancellationToken)
     {
         await AuthorizeAsync(authorization, user, Roles.TodoListRead);
-        return await _mediator.Send(new SelectTodo(), cancellationToken);
+        return await _mediator.Send(new SelectTodo(user.GetUserId()), cancellationToken);
     }
 
     [Description("Adds a new todo item with a title, an optional description and a due date (ISO-8601; stored as UTC).")]
     [McpServerTool(Name = "add_todo")]
     public async Task<TodoRecord> AddTodo(
-        [Description("The todo item to add.")] InsertTodo insert,
+        [Description("The todo item to add.")] InsertTodoDto insert,
         IAuthorizationService authorization,
         ClaimsPrincipal user,
         CancellationToken cancellationToken)
     {
         await AuthorizeAsync(authorization, user, Roles.TodoListWrite);
-        return await _mediator.Send(insert, cancellationToken);
+
+        // The user id is strictly token-derived; any client-supplied value is ignored.
+        var request = new InsertTodo(user.GetUserId(), insert.Title, insert.Description, insert.DueDate);
+        return await _mediator.Send(request, cancellationToken);
     }
 
     // Tools invoke the MediatR pipeline directly, bypassing the controller-level [Authorize] policies,

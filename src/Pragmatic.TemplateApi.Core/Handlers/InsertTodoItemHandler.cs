@@ -17,6 +17,7 @@ public class InsertTodoItemHandler : IRequestHandler<InsertTodo, TodoRecord>
     {
         var record = TodoRecord.Create(
             Guid.NewGuid(),
+            request.UserId,
             request.Title,
             request.Description,
             request.DueDate.ToUniversalTime());
@@ -29,5 +30,9 @@ public class InsertTodoItemHandler : IRequestHandler<InsertTodo, TodoRecord>
     }
 }
 
-public record InsertTodo(string? Title, string? Description, DateTime DueDate)
+/// <summary>
+/// Internal request object. The <c>UserId</c> is supplied by the calling boundary
+/// (Api, Consumer or Worker) and must never be bound from client wire data.
+/// </summary>
+public record InsertTodo(string UserId, string? Title, string? Description, DateTime DueDate)
     : IRequest<TodoRecord>;

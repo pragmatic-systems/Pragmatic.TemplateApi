@@ -6,6 +6,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Pragmatic.CQRS;
 using Pragmatic.TemplateApi.Core.Handlers;
+using Pragmatic.TemplateApi.Core.Messages;
+using Pragmatic.TemplateApi.Core.Model;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
 using RabbitMQ.Client.Exceptions;
@@ -108,6 +110,7 @@ public sealed class TodoMessageConsumer : BackgroundService
                 ? $"unparseable: {Truncate(body)}"
                 : Truncate(message.Title));
 
+
         try
         {
             if (message is null)
@@ -133,11 +136,11 @@ public sealed class TodoMessageConsumer : BackgroundService
         }
     }
 
-    private static InsertTodo? TryParseMessage(string body)
+    private static InsertTodoMessage? TryParseMessage(string body)
     {
         try
         {
-            return JsonSerializer.Deserialize<InsertTodo>(body, JsonOptions);
+            return JsonSerializer.Deserialize<InsertTodoMessage>(body, JsonOptions);
         }
         catch (JsonException)
         {
@@ -145,14 +148,16 @@ public sealed class TodoMessageConsumer : BackgroundService
         }
     }
 
-    private async Task ProcessMessageAsync(InsertTodo message, bool redelivered, CancellationToken cancellationToken)
+    private async Task ProcessMessageAsync(InsertTodoMessage message, bool redelivered, CancellationToken cancellationToken)
     {
         using var scope = _scopeFactory.CreateScope();
+
+        var insert = new InsertTodo(message.UserId!, message.Title, message.Description, message.DueDate);
 
         // Queue messages don't get the API's model binding validation, so validate explicitly.
         // A failure here throws and the message is dead-lettered instead of inserted.
         var validator = scope.ServiceProvider.GetRequiredService<IValidator<InsertTodo>>();
-        var validation = await validator.ValidateAsync(message, cancellationToken);
+        var validation = await validator.ValidateAsync(insert, cancellationToken);
         if (!validation.IsValid)
         {
             throw new ValidationException(validation.Errors);
@@ -160,7 +165,7 @@ public sealed class TodoMessageConsumer : BackgroundService
 
         _logger.LogDebug("Processed message with {Title} / {Description})", message.Title, message.Description);
         var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
-        await mediator.Send(message, cancellationToken);
+        await mediator.Send(insert, cancellationToken);
     }
 
     private static string Truncate(string? value)
