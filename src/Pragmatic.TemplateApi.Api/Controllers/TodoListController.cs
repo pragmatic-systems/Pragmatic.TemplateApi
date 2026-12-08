@@ -1,6 +1,4 @@
 ﻿using System;
-using System.Security.Claims;
-using System.Security.Principal;
 using System.Threading;
 using System.Threading.Tasks;
 using Amazon.S3;
@@ -39,6 +37,15 @@ public class TodoListController : ControllerBase
     public async Task<IActionResult> GetItems(CancellationToken ct)
     {
         var result = await _mediator.Send(new SelectTodo(User.GetUserId()), ct);
+        return Ok(result);
+    }
+
+    [HttpGet("v1/day-overview")]
+    [Authorize(Policy = Roles.TodoListRead)]
+    [EnableRateLimiting("Basic")]
+    public async Task<IActionResult> GetDayOverview(CancellationToken ct)
+    {
+        var result = await _mediator.Send(new GetDayOverview(User.GetUserId()), ct);
         return Ok(result);
     }
 
