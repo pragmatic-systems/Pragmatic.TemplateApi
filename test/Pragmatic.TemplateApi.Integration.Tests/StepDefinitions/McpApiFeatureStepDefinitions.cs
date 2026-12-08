@@ -108,7 +108,6 @@ public sealed class McpApiFeatureStepDefinitions
             name = toolName,
             arguments = new
             {
-                // No user id in the client arguments: the server derives it from the token's 'sub' claim.
                 insert = new InsertTodoDto(title, $"{title} (added via MCP)", DateTime.Parse(dueDate))
             }
         });

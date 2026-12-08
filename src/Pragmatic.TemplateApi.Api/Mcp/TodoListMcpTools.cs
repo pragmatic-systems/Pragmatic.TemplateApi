@@ -46,7 +46,6 @@ public sealed class TodoListMcpTools
     {
         await AuthorizeAsync(authorization, user, Roles.TodoListWrite);
 
-        // The user id is strictly token-derived; any client-supplied value is ignored.
         var request = new InsertTodo(user.GetUserId(), insert.Title, insert.Description, insert.DueDate);
         return await _mediator.Send(request, cancellationToken);
     }

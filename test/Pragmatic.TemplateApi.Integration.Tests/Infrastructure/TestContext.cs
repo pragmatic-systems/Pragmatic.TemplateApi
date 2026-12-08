@@ -139,7 +139,6 @@ public class TestContext
         var mediaType = response.Content.Headers.ContentType?.MediaType;
         JsonNode? parsed = null;
 
-        // TODO: Un-pack to array. Format response.
         if (mediaType?.StartsWith("text/event-stream", StringComparison.OrdinalIgnoreCase) == true)
         {
             // SSE framing: each JSON-RPC message arrives as a 'data:' line; keep the last one carrying an 'id'.
@@ -274,7 +273,6 @@ public class TestContext
         var title = $"Queue-Imported-Task-{Guid.NewGuid():N}";
         PublishedTodoTitle = title;
 
-        // Producers must carry the user id on the wire; use the current user's 'sub' claim.
         var userId = CurrentUser?.SubjectId
             ?? throw new InvalidOperationException("No authenticated user is connected; the queue message requires a user id.");
 
