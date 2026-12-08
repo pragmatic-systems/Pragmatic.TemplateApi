@@ -35,9 +35,9 @@ public class CsvImportJobHandler
         _logger = logger;
     }
 
-    public async Task ImportCsv(string blobName)
+    public async Task ImportCsv(string blobName, string userId)
     {
-        _logger.LogInformation("Starting CSV import for blob: {BlobName}", blobName);
+        _logger.LogInformation("Starting CSV import for blob: {BlobName} as user {UserId}", blobName, userId);
 
         var getObject = await _s3.GetObjectAsync(new GetObjectRequest
         {
@@ -86,6 +86,7 @@ public class CsvImportJobHandler
 
             var record = TodoRecord.Create(
                 Guid.NewGuid(),
+                userId,
                 title,
                 description,
                 dueDate ?? DateTime.UtcNow.Date);

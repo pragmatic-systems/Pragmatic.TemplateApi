@@ -11,7 +11,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Protocols;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Polly;
-using Pragmatic.TemplateApi.Core.Handlers;
+using Pragmatic.TemplateApi.Core.Messages;
+using Pragmatic.TemplateApi.Core.Model;
 using Pragmatic.TemplateApi.Integration.Tests.Infrastructure.Auth;
 using Pragmatic.TemplateApi.Provisioning;
 using RabbitMQ.Client;
@@ -309,28 +310,28 @@ public class TestRuntime : IAsyncDisposable
         return (connection, await connection.CreateChannelAsync());
     }
 
-    private static ValueTask PublishMessage(IChannel channel, string exchange, string routingKey, InsertTodo message)
+    private static ValueTask PublishMessage(IChannel channel, string exchange, string routingKey, InsertTodoMessage message)
         => channel.BasicPublishAsync(
             exchange: exchange,
             routingKey: routingKey,
             body: Encoding.UTF8.GetBytes(JsonSerializer.Serialize(message, JsonOptions)));
 
     /// <summary>
-    /// Publishes an <see cref="InsertTodo"/> message to the <c>todo-message</c> queue,
+    /// Publishes an <see cref="InsertTodoDto"/> message to the <c>todo-message</c> queue,
     /// acting as an external producer so the Consumer can pick it up and insert it.
     /// </summary>
-    public async Task PublishTodoItemToQueue(string title, string description, DateTime dueDate)
+    public async Task PublishTodoItemToQueue(string title, string description, DateTime dueDate, string userId)
     {
         var (connection, channel) = await CreateRabbitChannel();
         await using (connection)
         await using (channel)
         {
-            await PublishMessage(channel, Consumer.RabbitNames.Exchange, Consumer.RabbitNames.Queue, new InsertTodo(title, description, dueDate));
+            await PublishMessage(channel, Consumer.RabbitNames.Exchange, Consumer.RabbitNames.Queue, new InsertTodoMessage(title, description, dueDate, userId));
         }
     }
 
     /// <summary>
-    /// Publishes a message with a null title, which the Consumer's validation rejects,
+    /// Publishes a message with a null title and no user id, which the Consumer's validation rejects,
     /// so it deterministically fails and is dead lettered.
     /// </summary>
     public async Task PublishPoisonTodoItemToQueue(string description, DateTime dueDate)
@@ -339,7 +340,7 @@ public class TestRuntime : IAsyncDisposable
         await using (connection)
         await using (channel)
         {
-            await PublishMessage(channel, Consumer.RabbitNames.Exchange, Consumer.RabbitNames.Queue, new InsertTodo(null, description, dueDate));
+            await PublishMessage(channel, Consumer.RabbitNames.Exchange, Consumer.RabbitNames.Queue, new InsertTodoMessage(Title: null, Description: description, DueDate: dueDate, UserId: null));
         }
     }
 

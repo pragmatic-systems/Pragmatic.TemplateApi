@@ -65,6 +65,20 @@ public sealed class TodoApiFeatureStepDefinitions
         ((object?)match).ShouldNotBeNull();
     }
 
+    [Then("The result contains a todo item titled '(.*)'")]
+    public void TheResultContainsATodoItemTitled(string title)
+    {
+        var match = _testContext.TodoList?.SingleOrDefault(i => i.Title == title);
+        ((object?)match).ShouldNotBeNull();
+    }
+
+    [Then("The result does not contain a todo item titled '(.*)'")]
+    public void TheResultDoesNotContainATodoItemTitled(string title)
+    {
+        var match = _testContext.TodoList?.SingleOrDefault(i => i.Title == title);
+        ((object?)match).ShouldBeNull();
+    }
+
     [When(@"We upload a CSV file with three todo items")]
     public async Task WeUploadACsvFileWithThreeTodoItems()
     {

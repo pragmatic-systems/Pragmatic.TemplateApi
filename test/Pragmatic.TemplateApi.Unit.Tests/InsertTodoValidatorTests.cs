@@ -11,7 +11,7 @@ public class InsertTodoValidatorTests
     [Fact]
     public void CanPassValidRecord()
     {
-        var args = new InsertTodo("Title", "Desc", DateTime.UtcNow.Date);
+        var args = new InsertTodo("user-1", "Title", "Desc", DateTime.UtcNow.Date);
         var result = _validator.Validate(args);
         result.IsValid.ShouldBeTrue();
     }
@@ -19,9 +19,23 @@ public class InsertTodoValidatorTests
     [Theory]
     [InlineData(null)]
     [InlineData("")]
+    public void UserIdCannotBeEmpty(string? value)
+    {
+        // value is intentionally null/empty here; the validator under test is what guards the non-null contract.
+        var args = new InsertTodo(value!, "Title", "Desc", DateTime.UtcNow.Date.AddDays(1));
+        var result = _validator.Validate(args);
+        result.IsValid.ShouldBeFalse();
+
+        var error = result.Errors.Single(e => e.PropertyName == "UserId");
+        error.ErrorCode.ShouldBe("NotEmptyValidator");
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
     public void TitleCannotBeEmpty(string? value)
     {
-        var args = new InsertTodo(value, "Desc", DateTime.UtcNow.Date.AddDays(1));
+        var args = new InsertTodo("user-1", value, "Desc", DateTime.UtcNow.Date.AddDays(1));
         var result = _validator.Validate(args);
         result.IsValid.ShouldBeFalse();
 
@@ -34,7 +48,7 @@ public class InsertTodoValidatorTests
     public void TitleCannotBeOver128()
     {
         var longString = new string('a', 129);
-        var args = new InsertTodo(longString, "Desc", DateTime.UtcNow.Date.AddDays(1));
+        var args = new InsertTodo("user-1", longString, "Desc", DateTime.UtcNow.Date.AddDays(1));
         var result = _validator.Validate(args);
         result.IsValid.ShouldBeFalse();
 
@@ -48,7 +62,7 @@ public class InsertTodoValidatorTests
     [InlineData("")]
     public void DescriptionCannotBeEmpty(string? value)
     {
-        var args = new InsertTodo("Title", value, DateTime.UtcNow.Date.AddDays(1));
+        var args = new InsertTodo("user-1", "Title", value, DateTime.UtcNow.Date.AddDays(1));
         var result = _validator.Validate(args);
         result.IsValid.ShouldBeFalse();
 
@@ -61,7 +75,7 @@ public class InsertTodoValidatorTests
     public void DescriptionCannotBeOver512()
     {
         var longString = new string('a', 513);
-        var args = new InsertTodo("Title", longString, DateTime.UtcNow.Date.AddDays(1));
+        var args = new InsertTodo("user-1", "Title", longString, DateTime.UtcNow.Date.AddDays(1));
         var result = _validator.Validate(args);
         result.IsValid.ShouldBeFalse();
 
@@ -73,7 +87,7 @@ public class InsertTodoValidatorTests
     [Fact]
     public void DueDateCannotBeInPast()
     {
-        var args = new InsertTodo("Title", "Desc", DateTime.UtcNow.Date.AddDays(-1));
+        var args = new InsertTodo("user-1", "Title", "Desc", DateTime.UtcNow.Date.AddDays(-1));
         var result = _validator.Validate(args);
         result.IsValid.ShouldBeFalse();
 

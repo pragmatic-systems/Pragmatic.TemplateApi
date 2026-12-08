@@ -1,7 +1,7 @@
 ﻿using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Pragmatic.TemplateApi.Core.Handlers;
+using Pragmatic.TemplateApi.Core.Model;
 using Pragmatic.TemplateApi.Database.Model;
 using Pragmatic.TemplateApi.Integration.Tests.Infrastructure;
 using Reqnroll;
@@ -14,12 +14,10 @@ public sealed class McpApiFeatureStepDefinitions
     private static readonly JsonSerializerOptions TodoJsonOptions = new(JsonSerializerDefaults.Web);
 
     private readonly TestContext _testContext;
-    private readonly IReqnrollOutputHelper _output;
 
     public McpApiFeatureStepDefinitions(TestContext testContext, IReqnrollOutputHelper output)
     {
         _testContext = testContext;
-        _output = output;
     }
 
     [When("We send the MCP initialize request")]
@@ -108,7 +106,7 @@ public sealed class McpApiFeatureStepDefinitions
             name = toolName,
             arguments = new
             {
-                insert = new InsertTodo(title, $"{title} (added via MCP)", DateTime.Parse(dueDate))
+                insert = new InsertTodoDto(title, $"{title} (added via MCP)", DateTime.Parse(dueDate))
             }
         });
 
@@ -177,7 +175,6 @@ public sealed class McpApiFeatureStepDefinitions
             || node?["result"]?["isError"]?.GetValue<bool>() == true;
 
         var actual = JsonSerializer.Serialize(node) ?? $"HTTP {(int)response.StatusCode}";
-        _output.WriteLine($"MCP add_todo response: HTTP {(int)response.StatusCode}, body: {actual}");
         rejected.ShouldBeTrue($"Expected the MCP add_todo call to be rejected for a read-only user, but got: {actual}");
     }
 

@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Security.Claims;
+using System.Security.Principal;
 using System.Threading;
 using System.Threading.Tasks;
 using Amazon.S3;
@@ -36,16 +38,17 @@ public class TodoListController : ControllerBase
     [EnableRateLimiting("Basic")]
     public async Task<IActionResult> GetItems(CancellationToken ct)
     {
-        var result = await _mediator.Send(new SelectTodo(), ct);
+        var result = await _mediator.Send(new SelectTodo(User.GetUserId()), ct);
         return Ok(result);
     }
 
     [HttpPost("v1")]
     [Authorize(Policy = Roles.TodoListWrite)]
     [EnableRateLimiting("Basic")]
-    public async Task<IActionResult> InsertItem(InsertTodo insert, CancellationToken ct)
+    public async Task<IActionResult> InsertItem(InsertTodoDto insert, CancellationToken ct)
     {
-        var result = await _mediator.Send(insert, ct);
+        var request = new InsertTodo(User.GetUserId(), insert.Title, insert.Description, insert.DueDate);
+        var result = await _mediator.Send(request, ct);
         return Ok(result);
     }
 
@@ -74,9 +77,9 @@ public class TodoListController : ControllerBase
             InputStream = stream,
         });
 
-        // Queue the background job to process the CSV
+        // Queue the background job to process the CSV, importing as the authenticated user.
         BackgroundJob.Enqueue<CsvImportJobHandler>(
-            handler => handler.ImportCsv(objectKey));
+            handler => handler.ImportCsv(objectKey, User.GetUserId()));
 
         var response = new CsvUploadResult(objectKey, "CSV uploaded and queued for import.");
         return Ok(response);

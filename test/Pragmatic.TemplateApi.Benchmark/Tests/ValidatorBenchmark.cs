@@ -13,8 +13,8 @@ public class ValidatorBenchmark
 
     public ValidatorBenchmark()
     {
-        validPayload = new InsertTodo("Title", "Description", DateTime.Today);
-        invalidPayload = new InsertTodo(string.Empty, new string('a', 550), DateTime.Today.AddDays(-1));
+        validPayload = new InsertTodo("user-1", "Title", "Description", DateTime.Today);
+        invalidPayload = new InsertTodo("user-1", string.Empty, new string('a', 550), DateTime.Today.AddDays(-1));
     }
 
     [Benchmark]
