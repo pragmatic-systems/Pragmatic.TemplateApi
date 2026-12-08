@@ -57,7 +57,7 @@ This solution contains a "simple" Todo List API with background Workerhost, a po
 
 ### Features
 * OpenIdConnect support for JWT based auth and RBAC.
-* Per user partitioning (based of OIDC `sub` claim).
+* Per user partitioning (based of OIDC `sub` claim in the jwt).
 * `/_system/Ping`, `/_system/Health`, and `/_system/Metrics` endpoints for service observability.
 * One-shot provisioning tool (`Pragmatic.TemplateApi.Provisioning`) for the database schema, Hangfire tables and S3 bucket.
 * Unit Tests, Integration Tests and Benchmarks with packaged reports.
