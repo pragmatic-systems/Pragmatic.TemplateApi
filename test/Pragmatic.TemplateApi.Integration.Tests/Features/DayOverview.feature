@@ -13,7 +13,7 @@ Scenario: Overview of a light day
 	And The overview should not flag a busy day
 	And The response should report 3 open tasks
 	And The LLM should have received exactly 3 todo items
-	And The LLM should have received the 3 oldest tasks
+	And The LLM should have received the 3 oldest tasks of 'Nora'
 
 @day-overview @api
 Scenario: Overview of a busy day uses only the 5 oldest tasks
@@ -25,8 +25,8 @@ Scenario: Overview of a busy day uses only the 5 oldest tasks
 	And The overview should flag a busy day
 	And The response should report 7 open tasks
 	And The LLM should have received exactly 5 todo items
-	And The LLM should have received the 5 oldest tasks
-	And The LLM should not have received task 'Task 7'
+	And The LLM should have received the 5 oldest tasks of 'Oscar'
+	And The LLM should not have received task 'Oscar - 7'
 
 @day-overview @api
 Scenario: Day overview is partitioned per user

@@ -83,13 +83,13 @@ public sealed class DayOverviewStepDefinitions
         prompt["items"]!.AsArray().Count().ShouldBe(count);
     }
 
-    [Then("The LLM should have received the {int} oldest tasks")]
-    public async Task TheLlmShouldHaveReceivedNOldestTasks(int count)
+    [Then("The LLM should have received the {int} oldest tasks of {string}")]
+    public async Task TheLlmShouldHaveReceivedNOldestTasks(int count, string tag)
     {
         var prompt = (await _testContext.GetLlmUserPromptAsync())!;
         prompt["items"]!.AsArray()
             .Select(n => n!["title"]!.GetValue<string>())
-            .ShouldBe(Enumerable.Range(1, count).Select(i => $"Task {i}"));
+            .ShouldBe(Enumerable.Range(1, count).Select(i => $"{tag} - {i}"));
     }
 
     [Then("The LLM should not have received task '(.*)'")]
