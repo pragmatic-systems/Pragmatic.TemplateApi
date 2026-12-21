@@ -1,4 +1,6 @@
-﻿using System.Text.Json;
+﻿using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
 using Pragmatic.TemplateApi.Core.Model;
 using Pragmatic.TemplateApi.Database.Model;
 
@@ -32,6 +34,17 @@ public static class DayOverviewBuilder
             .ToList();
 
         return new Sample(items, isBusy, ordered.Count);
+    }
+
+    /// <summary>
+    /// Canonical hash of the user's open task set, used as the cache key component.
+    /// Sorted + separator-joined so the hash is deterministic, order-independent and
+    /// set-sensitive. Covers ids only: title/due-date edits do not invalidate the cache.
+    /// </summary>
+    public static string ComputeTaskListHash(IEnumerable<Guid> openItemIds)
+    {
+        var canonical = string.Join(";", openItemIds.Distinct().OrderBy(id => id));
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(canonical))).ToLowerInvariant();
     }
 
     public static string SystemPrompt { get; } =

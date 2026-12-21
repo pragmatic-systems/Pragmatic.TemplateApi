@@ -129,6 +129,14 @@ public static class ConfigurationExtensions
         return services;
     }
 
+    public static IServiceCollection WithDayOverview(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddScoped<IDayOverviewCacheStore, DayOverviewCacheStore>();
+        services.AddSingleton<IDayOverviewJobEnqueuer, DayOverviewJobEnqueuer>();
+
+        return services;
+    }
+
     public static IServiceCollection WithHangfire(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddHangfire(hfConfig =>

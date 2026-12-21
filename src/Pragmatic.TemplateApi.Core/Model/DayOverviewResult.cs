@@ -7,4 +7,5 @@ public record DayOverviewResult(
     bool IsBusy,
     int TotalOpen,
     int ItemsIncluded,
-    IReadOnlyList<TodoSummary> Items);
+    IReadOnlyList<TodoSummary> Items,
+    string Status);

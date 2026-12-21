@@ -32,6 +32,7 @@ public class Program
             builder.Services.WithAuthorizationPolicy();
             builder.Services.WithMcpServer();
             builder.Services.WithHangfire(builder.Configuration);
+            builder.Services.WithDayOverview(builder.Configuration);
             builder.Services.AddControllers();
             builder.Services.AddPostgresHealthChecks(builder.Configuration);
             builder.Services.AddOIDCHealthChecks(builder.Configuration);
