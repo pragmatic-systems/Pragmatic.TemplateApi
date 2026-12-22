@@ -12,6 +12,7 @@ public interface ILlmClient
 public sealed class LlmClient : ILlmClient
 {
     public const string ClientName = "lmstudio";
+    public const string PartitionTagHeader = "X-Partition-Tag";
 
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly LlmOptions _options;
@@ -40,7 +41,7 @@ public sealed class LlmClient : ILlmClient
             Content = JsonContent.Create(request),
         };
 
-        message.Headers.Add("X-Partition-Tag", userId);
+        message.Headers.Add(PartitionTagHeader, userId);
 
         var response = await client.SendAsync(message, cancellationToken);
 

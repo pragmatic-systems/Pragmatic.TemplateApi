@@ -1,5 +1,6 @@
 ﻿using System.Net;
 using System.Text.Json;
+using Pragmatic.TemplateApi.Core.Services;
 using Pragmatic.TemplateApi.Integration.Tests.Infrastructure.Auth;
 using WireMock.Admin.Mappings;
 using WireMock.Client;
@@ -87,7 +88,7 @@ public class WiremockConfigurationClient
             {
                 request.WithPath(LlmChatCompletionsPath);
                 request.WithMethods("POST");
-                request.WithHeader("X-Partition-Tag", userId);
+                request.WithHeader(LlmClient.PartitionTagHeader, userId);
             })
             .WithResponse(response =>
             {
@@ -126,11 +127,11 @@ public class WiremockConfigurationClient
 
         if (userId != null)
         {
-            query = query.Where(r => r.Request?.Headers["X-Partition-Tag"] == userId);
+            query = query.Where(r => r.Request?.Headers[LlmClient.PartitionTagHeader] == userId);
         }
         else
         {
-            query = query.Where(r => r.Request?.Headers["X-Partition-Tag"] == null);
+            query = query.Where(r => r.Request?.Headers[LlmClient.PartitionTagHeader] == null);
         }
 
         return query
