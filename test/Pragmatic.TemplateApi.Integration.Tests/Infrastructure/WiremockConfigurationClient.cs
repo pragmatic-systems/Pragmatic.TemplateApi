@@ -16,8 +16,8 @@ public class WiremockConfigurationClient
     public WiremockConfigurationClient(IWireMockAdminApi wireMockAdminApi) =>
         _wireMockAdminApi = wireMockAdminApi;
 
-    private static readonly Guid LlmMappingGuid = new("9b2f6c1e-4d5a-4e6b-8c7d-1e2f3a4b5c6d");
-
+    private static readonly Guid LlmMappingGuid = Guid.NewGuid();
+    private static readonly Guid LlmUserMappingGuid = Guid.NewGuid();
     private const string LlmChatCompletionsPath = "/v1/chat/completions";
 
     /// <summary>
@@ -66,6 +66,7 @@ public class WiremockConfigurationClient
                 response.WithStatusCode((int)statusCode);
                 response.WithBody(body);
             })
+            .WithPriority(10) // Low priority base match
             .Build();
 
         await _wireMockAdminApi
@@ -75,9 +76,37 @@ public class WiremockConfigurationClient
     }
 
     /// <summary>
-    /// Clears the recorded request log so each scenario starts with a clean capture.
+    /// Configures the LM Studio chat completions stub for a given UserId / Partition.
+    /// Can be re-configured to change behaviour
     /// </summary>
-    public async Task ResetLlmRequestLog()
+    public async Task<WiremockConfigurationClient> ConfigureLlmChatCompletionsForUser(HttpStatusCode statusCode, string userId, string body)
+    {
+        var mapping = new MappingModelBuilder()
+            .WithGuid(LlmUserMappingGuid)
+            .WithRequest(request =>
+            {
+                request.WithPath(LlmChatCompletionsPath);
+                request.WithMethods("POST");
+                request.WithHeader("X-Partition-Tag", userId);
+            })
+            .WithResponse(response =>
+            {
+                response.WithStatusCode((int)statusCode);
+                response.WithBody(body);
+            })
+            .WithPriority(1) // Prioritise over base match.
+            .Build();
+
+        await _wireMockAdminApi
+            .PostMappingAsync(mapping);
+
+        return this;
+    }
+
+    /// <summary>
+    /// Clears the recorded request log for the current session.
+    /// </summary>
+    public async Task ClearRequestsAsync()
     {
         await _wireMockAdminApi
             .ResetRequestsAsync();
@@ -85,14 +114,26 @@ public class WiremockConfigurationClient
 
     /// <summary>
     /// Returns the request bodies recorded for the LLM chat completions endpoint, in order.
+    /// Matches partition header to userId
     /// </summary>
-    public async Task<List<string>> GetLlmRequestBodiesAsync()
+    public async Task<List<string>> GetLlmRequestBodiesForUserAsync(string? userId)
     {
         var requests = await _wireMockAdminApi
             .GetRequestsAsync();
 
-        return requests
-            .Where(r => r.Request?.Path == LlmChatCompletionsPath)
+        var query = requests
+            .Where(r => r.Request?.Path == LlmChatCompletionsPath);
+
+        if (userId != null)
+        {
+            query = query.Where(r => r.Request?.Headers["X-Partition-Tag"] == userId);
+        }
+        else
+        {
+            query = query.Where(r => r.Request?.Headers["X-Partition-Tag"] == null);
+        }
+
+        return query
             .Select(r => r.Request.Body)
             .ToList();
     }

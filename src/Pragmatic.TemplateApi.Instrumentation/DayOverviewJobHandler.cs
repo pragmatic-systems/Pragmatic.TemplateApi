@@ -66,6 +66,7 @@ public class DayOverviewJobHandler
         try
         {
             var overview = await _llmClient.CompleteAsync(
+                userId,
                 DayOverviewBuilder.SystemPrompt,
                 DayOverviewBuilder.BuildUserPrompt(sample),
                 CancellationToken.None);

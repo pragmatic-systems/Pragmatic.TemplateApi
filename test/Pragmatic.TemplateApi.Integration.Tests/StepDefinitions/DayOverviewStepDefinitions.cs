@@ -14,12 +14,10 @@ namespace Pragmatic.TemplateApi.Integration.Tests.StepDefinitions;
 public sealed class DayOverviewStepDefinitions
 {
     private readonly TestContext _testContext;
-    private readonly TestRuntime _testRuntime;
 
-    public DayOverviewStepDefinitions(TestContext testContext, TestRuntime testRuntime)
+    public DayOverviewStepDefinitions(TestContext testContext)
     {
         _testContext = testContext;
-        _testRuntime = testRuntime;
     }
 
     [When("We create {int} incremental tasks tagged {string}")]
@@ -43,9 +41,52 @@ public sealed class DayOverviewStepDefinitions
     public Task WeRequestTheDayOverview()
         => _testContext.RequestDayOverviewAsync();
 
-    [When("We request the day overview while the LLM service fails")]
-    public Task WeRequestTheDayOverviewWhileTheLlmServiceFails()
-        => _testContext.RequestDayOverviewWhileLlmFailsAsync();
+    [Given("We take down the LLM service")]
+    public Task WeMakeTheLlmServiceFail()
+        => _testContext.FailLlmService();
+
+    [Given("We restore the LLM service")]
+    public Task WeRestoreTheLLMService()
+        => _testContext.RestoreLlmService();
+
+    [When("We send {int} concurrent day overview requests")]
+    public Task WeSendNConcurrentDayOverviewRequests(int count)
+        => _testContext.SendConcurrentDayOverviewRequestsAsync(count);
+
+    [Then("We wait for the day overview to be ready")]
+    public async Task WeWaitForTheDayOverviewToBeReady()
+    {
+        var status = await _testContext.WaitForDayOverviewAsync();
+        status.ShouldBe(HttpStatusCode.OK);
+    }
+
+    [Then("We wait for the day overview to fail")]
+    public async Task WeWaitForTheDayOverviewToFail()
+    {
+        var status = await _testContext.WaitForDayOverviewAsync();
+        status.ShouldBe(HttpStatusCode.ServiceUnavailable);
+    }
+
+    [Then("All concurrent responses should be 202 Accepted")]
+    public void AllConcurrentResponsesShouldBe202Accepted()
+    {
+        _testContext.ConcurrentDayOverviewStatuses.ShouldNotBeNull();
+        _testContext.ConcurrentDayOverviewStatuses.ShouldAllBe(status => status == HttpStatusCode.Accepted);
+    }
+
+    [Then("The response should be 202 Accepted")]
+    public void TheResponseShouldBe202Accepted()
+    {
+        _testContext.LastResponse.ShouldNotBeNull();
+        _testContext.LastResponse.StatusCode.ShouldBe(HttpStatusCode.Accepted);
+    }
+
+    [Then("The LLM should have been called {int} time\\(s\\)")]
+    public async Task TheLlmShouldHaveBeenCalledNTimes(int count)
+    {
+        var bodies = await _testContext.GetLlmUserUserRequestsAsync();
+        bodies.Count.ShouldBe(count);
+    }
 
     [Then("The overview should flag a busy day")]
     public void TheOverviewShouldFlagABusyDay()

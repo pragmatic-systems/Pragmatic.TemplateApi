@@ -1,5 +1,4 @@
 ﻿using System.Net.Http.Json;
-using System.Text.Json;
 using Microsoft.Extensions.Options;
 using Pragmatic.TemplateApi.Core.Model;
 
@@ -7,7 +6,7 @@ namespace Pragmatic.TemplateApi.Core.Services;
 
 public interface ILlmClient
 {
-    Task<string> CompleteAsync(string systemPrompt, string userPrompt, CancellationToken cancellationToken);
+    Task<string> CompleteAsync(string userId, string systemPrompt, string userPrompt, CancellationToken cancellationToken);
 }
 
 public sealed class LlmClient : ILlmClient
@@ -23,7 +22,7 @@ public sealed class LlmClient : ILlmClient
         _options = options.Value;
     }
 
-    public async Task<string> CompleteAsync(string systemPrompt, string userPrompt, CancellationToken cancellationToken)
+    public async Task<string> CompleteAsync(string userId, string systemPrompt, string userPrompt, CancellationToken cancellationToken)
     {
         var client = _httpClientFactory.CreateClient(ClientName);
 
@@ -36,7 +35,14 @@ public sealed class LlmClient : ILlmClient
             _options.MaxOutputTokens,
             _options.Temperature);
 
-        var response = await client.PostAsJsonAsync("chat/completions", request, cancellationToken);
+        var message = new HttpRequestMessage(HttpMethod.Post, "chat/completions")
+        {
+            Content = JsonContent.Create(request),
+        };
+
+        message.Headers.Add("X-Partition-Tag", userId);
+
+        var response = await client.SendAsync(message, cancellationToken);
 
         using (response)
         {

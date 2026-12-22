@@ -7,11 +7,14 @@ namespace Pragmatic.TemplateApi.Integration.Tests.StepDefinitions;
 [Binding]
 public sealed class DeadLetterStepDefinitions
 {
+    private readonly TestRuntime _testRuntime;
     private readonly TestContext _testContext;
 
     public DeadLetterStepDefinitions(
+        TestRuntime testRuntime,
         TestContext testContext)
     {
+        _testRuntime = testRuntime;
         _testContext = testContext;
     }
 
@@ -31,14 +34,14 @@ public sealed class DeadLetterStepDefinitions
                     .Select(i => TimeSpan.FromSeconds(1)))
             .ExecuteAsync(async () =>
             {
-                var queue = await _testContext.FetchDeadLetterQueue();
+                var queue = await _testRuntime.FetchDeadLetterQueue();
 
                 var payload = queue
                     .FirstOrDefault(p => p.Contains(_testContext.PoisonTodoDescription))
                     ?? throw new InvalidOperationException(
                         $"Dead letter queue does not contain a message with description '{_testContext.PoisonTodoDescription}'.");
 
-                _testContext.PurgeFromDLQ(payload);
+                _testRuntime.PurgeFromDLQ(payload);
             });
     }
 

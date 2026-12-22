@@ -27,7 +27,10 @@ public class TestRuntime : IAsyncDisposable
 {
     public WireMockContainer? WireMockContainer { get; private set; }
 
-    public WiremockConfigurationClient? WiremockAdmin { get; private set; }
+    /// <summary>
+    /// This Wiremock client is used to handle environment level endpoint behaviour.
+    /// </summary>
+    public WiremockConfigurationClient? RuntimeWiremockAdmin { get; private set; }
 
     public PostgreSqlContainer? PostgresContainer { get; private set; }
 
@@ -68,12 +71,18 @@ public class TestRuntime : IAsyncDisposable
         => SigningCertificate ?? throw new InvalidOperationException(
             "TestRuntime has not been initialized. Call InitializeAsync() before getting SigningCertificate.");
 
+    public WiremockConfigurationClient GetWiremockClient()
+        => WireMockContainer != null
+            ? new WiremockConfigurationClient(WireMockContainer.CreateWireMockAdminClient())
+            : throw new InvalidOperationException(
+                "Wiremock container has not been initialized. Call InitializeAsync() before getting WiremockClient.");
+
     public async ValueTask DisposeAsync()
     {
         if (WireMockContainer != null)
             await WireMockContainer.DisposeAsync();
 
-        WiremockAdmin = null;
+        RuntimeWiremockAdmin = null;
 
         if (PostgresContainer != null)
             await PostgresContainer.DisposeAsync();
@@ -156,42 +165,17 @@ public class TestRuntime : IAsyncDisposable
         SubjectWorker.CreateClient();
         SubjectConsumer.CreateClient();
 
-        var wiremockAdmin = new WiremockConfigurationClient(WireMockContainer.CreateWireMockAdminClient());
-        await wiremockAdmin.ConfigureOIDCWellKnown(jwtIssuer);
-        await wiremockAdmin.ConfigureLlmChatCompletions(HttpStatusCode.OK, LlmTestStubs.DefaultResponse);
-
-        WiremockAdmin = wiremockAdmin;
+        RuntimeWiremockAdmin = GetWiremockClient();
+        await RuntimeWiremockAdmin.ConfigureOIDCWellKnown(jwtIssuer);
+        await RuntimeWiremockAdmin.ConfigureLlmChatCompletions(HttpStatusCode.OK, LlmTestStubs.DefaultResponse);
     }
 
-    /// <summary>
-    /// Restores the LLM stub to a successful 200 response and clears the captured request log.
-    /// </summary>
-    public async Task RestoreLlmSuccess()
+    public Task<List<string>> GetLlmRequestBodiesAsync(string? userId)
     {
-        var admin = WiremockAdmin ?? throw new InvalidOperationException(
+        var admin = RuntimeWiremockAdmin ?? throw new InvalidOperationException(
             "TestRuntime has not been initialized. Call InitializeAsync() before using the LLM stub.");
 
-        await admin.ConfigureLlmChatCompletions(HttpStatusCode.OK, LlmTestStubs.DefaultResponse);
-        await admin.ResetLlmRequestLog();
-    }
-
-    /// <summary>
-    /// Makes the LLM stub fail with a 500, simulating an unavailable LM Studio instance.
-    /// </summary>
-    public Task FailLlmService()
-    {
-        var admin = WiremockAdmin ?? throw new InvalidOperationException(
-            "TestRuntime has not been initialized. Call InitializeAsync() before using the LLM stub.");
-
-        return admin.ConfigureLlmChatCompletions(HttpStatusCode.InternalServerError, "LM Studio is unavailable.");
-    }
-
-    public Task<List<string>> GetLlmRequestBodiesAsync()
-    {
-        var admin = WiremockAdmin ?? throw new InvalidOperationException(
-            "TestRuntime has not been initialized. Call InitializeAsync() before using the LLM stub.");
-
-        return admin.GetLlmRequestBodiesAsync();
+        return admin.GetLlmRequestBodiesForUserAsync(userId);
     }
 
     public string GetPostgresConnectionString()
@@ -451,6 +435,10 @@ public class TestRuntime : IAsyncDisposable
                         { "Storage:SecretAccessKey", "secret" },
                         { "Storage:Region", "us-east-1" },
                         { "Storage:Bucket", "uploads" },
+
+                        { "Llm:Endpoint", $"{AuthServer}/v1" },
+                        { "Llm:Model", "test-model" },
+                        { "Llm:TimeoutSeconds", "30" },
                     };
 
                     b.Add(config);

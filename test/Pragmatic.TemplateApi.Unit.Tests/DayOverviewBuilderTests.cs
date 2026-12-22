@@ -71,4 +71,49 @@ public class DayOverviewBuilderTests
         prompt["instruction"]!.GetValue<string>().ShouldNotContain("busy day");
         prompt["items"]!.AsArray().Count.ShouldBe(1);
     }
+
+    [Fact]
+    public void TaskListHashIsDeterministic()
+    {
+        var ids = new[] { Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid() };
+
+        DayOverviewBuilder.ComputeTaskListHash(ids).ShouldBe(DayOverviewBuilder.ComputeTaskListHash(ids));
+    }
+
+    [Fact]
+    public void TaskListHashIsOrderInsensitive()
+    {
+        var ids = new[] { Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid() };
+        var shuffled = ids.OrderBy(_ => Guid.NewGuid()).ToArray();
+
+        DayOverviewBuilder.ComputeTaskListHash(ids).ShouldBe(DayOverviewBuilder.ComputeTaskListHash(shuffled));
+    }
+
+    [Fact]
+    public void TaskListHashChangesWhenTheSetChanges()
+    {
+        var baseIds = new[] { Guid.NewGuid(), Guid.NewGuid() };
+        var extendedIds = baseIds.Append(Guid.NewGuid()).ToArray();
+        var reducedIds = baseIds.Take(1).ToArray();
+
+        DayOverviewBuilder.ComputeTaskListHash(baseIds).ShouldNotBe(DayOverviewBuilder.ComputeTaskListHash(extendedIds));
+        DayOverviewBuilder.ComputeTaskListHash(baseIds).ShouldNotBe(DayOverviewBuilder.ComputeTaskListHash(reducedIds));
+    }
+
+    [Fact]
+    public void TaskListHashIgnoresDuplicates()
+    {
+        var id = Guid.NewGuid();
+
+        DayOverviewBuilder.ComputeTaskListHash(new[] { id, id }).ShouldBe(DayOverviewBuilder.ComputeTaskListHash(new[] { id }));
+    }
+
+    [Fact]
+    public void TaskListHashIs64LowercaseHexCharacters()
+    {
+        var hash = DayOverviewBuilder.ComputeTaskListHash(new[] { Guid.NewGuid() });
+
+        hash.Length.ShouldBe(64);
+        hash.ShouldMatch("^([0-9a-f]{64})$");
+    }
 }
