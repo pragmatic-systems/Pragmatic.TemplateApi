@@ -1,5 +1,4 @@
 ﻿using System;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
 using Pragmatic.TemplateApi.Api.Auth;
@@ -26,12 +25,14 @@ public class Program
             builder.Services.WithSerilog(builder.Configuration, "Pragmatic.TemplateApi API");
             builder.Services.WithPostgres(builder.Configuration);
             builder.Services.WithS3Storage(builder.Configuration);
+            builder.Services.WithLlm(builder.Configuration);
             builder.Services.WithValidators();
             builder.Services.WithMediatr();
             builder.Services.WithOpenIdConnect(builder.Configuration);
             builder.Services.WithAuthorizationPolicy();
             builder.Services.WithMcpServer();
             builder.Services.WithHangfire(builder.Configuration);
+            builder.Services.WithDayOverview(builder.Configuration);
             builder.Services.AddControllers();
             builder.Services.AddPostgresHealthChecks(builder.Configuration);
             builder.Services.AddOIDCHealthChecks(builder.Configuration);

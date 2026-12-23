@@ -1,6 +1,4 @@
 ﻿using System;
-using System.Security.Claims;
-using System.Security.Principal;
 using System.Threading;
 using System.Threading.Tasks;
 using Amazon.S3;
@@ -14,6 +12,7 @@ using Microsoft.Extensions.Options;
 using Pragmatic.CQRS;
 using Pragmatic.TemplateApi.Core.Handlers;
 using Pragmatic.TemplateApi.Core.Model;
+using Pragmatic.TemplateApi.Database.Model;
 using Pragmatic.TemplateApi.Instrumentation;
 
 namespace Pragmatic.TemplateApi.Api.Controllers;
@@ -40,6 +39,26 @@ public class TodoListController : ControllerBase
     {
         var result = await _mediator.Send(new SelectTodo(User.GetUserId()), ct);
         return Ok(result);
+    }
+
+    [HttpGet("v1/day-overview")]
+    [Authorize(Policy = Roles.TodoListRead)]
+    [EnableRateLimiting("Basic")]
+    public async Task<IActionResult> GetDayOverview(CancellationToken ct)
+    {
+        var result = await _mediator.Send(new GetDayOverview(User.GetUserId()), ct);
+
+        return result.Status switch
+        {
+            DayOverviewStatus.Ready => Ok(result),
+            DayOverviewStatus.Pending => Accepted(result),
+            DayOverviewStatus.Failed => StatusCode(
+                StatusCodes.Status503ServiceUnavailable,
+                new { error = "The LLM service is unavailable, so the day overview could not be generated. Please try again later." }),
+            _ => StatusCode(
+                StatusCodes.Status500InternalServerError,
+                new { error = "The day overview is in an unexpected state." }),
+        };
     }
 
     [HttpPost("v1")]

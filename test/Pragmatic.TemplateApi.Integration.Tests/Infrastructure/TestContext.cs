@@ -1,26 +1,30 @@
-﻿using System.IO;
+﻿using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Polly;
 using Pragmatic.TemplateApi.Api.Auth;
 using Pragmatic.TemplateApi.Core.Model;
 using Pragmatic.TemplateApi.Database.Model;
-using Pragmatic.TemplateApi.Integration.Tests.Infrastructure.Auth;
 
 namespace Pragmatic.TemplateApi.Integration.Tests.Infrastructure;
 
-public class TestContext
+public class TestContext : IAsyncDisposable
 {
     private readonly TestRuntime _testRuntime;
+
+    /// <summary>
+    /// This wiremock client is used to handle test scoped endpoint behaviour and is disposed at the end of every run.
+    /// </summary>
+    public WiremockConfigurationClient TestWiremockAdmin { get; private set; }
 
     public TestContext(TestRuntime testRuntime)
     {
         _testRuntime = testRuntime;
+        TestWiremockAdmin = _testRuntime.GetWiremockClient();
     }
 
     public TodoRecord? NewTodoItem { get; set; }
@@ -28,6 +32,13 @@ public class TestContext
     public List<TodoRecord>? TodoList { get; set; }
 
     public string? UploadedBlobName { get; set; }
+
+    public DayOverviewResult? DayOverview { get; private set; }
+
+    /// <summary>
+    /// Status codes of the most recent batch of concurrent day-overview requests.
+    /// </summary>
+    public IReadOnlyList<HttpStatusCode>? ConcurrentDayOverviewStatuses { get; private set; }
 
     /// <summary>
     /// Title of the todo item published to the RabbitMQ queue. Stored so it can be matched in the list.
@@ -265,6 +276,96 @@ public class TestContext
     }
 
     /// <summary>
+    /// Issues GET /todo-list/v1/day-overview as the current user.
+    /// Unless disabled, first restores the LLM stub to a successful response and
+    /// clears the captured request log, so each scenario starts with a clean capture.
+    /// </summary>
+    public async Task RequestDayOverviewAsync()
+    {
+        await SendDayOverviewRequestAsync();
+    }
+
+    /// <summary>
+    /// Polls GET /todo-list/v1/day-overview as the current user until it reaches a terminal
+    /// state (200 Ready or 503 Failed) and returns the final status code.
+    /// </summary>
+    public async Task<HttpStatusCode> WaitForDayOverviewAsync(TimeSpan? timeout = null)
+    {
+        timeout ??= TimeSpan.FromSeconds(120);
+        var deadline = DateTime.UtcNow + timeout;
+        var lastStatus = (HttpStatusCode?)null;
+
+        while (DateTime.UtcNow < deadline)
+        {
+            lastStatus = await SendDayOverviewRequestAsync();
+            if (lastStatus == HttpStatusCode.OK || lastStatus == HttpStatusCode.ServiceUnavailable)
+                return lastStatus.Value;
+
+            await Task.Delay(TimeSpan.FromSeconds(1));
+        }
+
+        throw new TimeoutException(
+            $"Day overview did not reach a terminal state within {timeout}. Last status: {lastStatus}.");
+    }
+
+    /// <summary>
+    /// Issues N day-overview GETs in parallel as the current user (de-dupe probe) and
+    /// records their status codes in <see cref="ConcurrentDayOverviewStatuses"/>.
+    /// </summary>
+    public async Task SendConcurrentDayOverviewRequestsAsync(int count)
+    {
+        var tasks = Enumerable.Range(0, count)
+            .Select(async _ =>
+            {
+                using var client = _testRuntime.GetSubjectApi().CreateClient();
+                if (CurrentUser != null)
+                    client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", CurrentUser.UserJwt);
+
+                using var response = await client.GetAsync("todo-list/v1/day-overview");
+                return response.StatusCode;
+            })
+            .ToList();
+
+        ConcurrentDayOverviewStatuses = await Task.WhenAll(tasks);
+    }
+
+    private async Task<HttpStatusCode> SendDayOverviewRequestAsync()
+    {
+        using var client = _testRuntime.GetSubjectApi().CreateClient();
+        if (CurrentUser != null)
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", CurrentUser.UserJwt);
+
+        LastResponse = await RetryPolicy.ExecuteAsync(async () => await client.GetAsync("todo-list/v1/day-overview"));
+
+        if (LastResponse.IsSuccessStatusCode)
+        {
+            DayOverview = await LastResponse.Content.ReadFromJsonAsync<DayOverviewResult>();
+        }
+
+        return LastResponse.StatusCode;
+    }
+
+    /// <summary>
+    /// Returns the parsed user prompt (JSON) sent to the LLM stub by the most recent
+    /// day-overview request.
+    /// </summary>
+    public async Task<JsonNode?> GetLlmUserPromptAsync()
+    {
+        var bodies = await _testRuntime.GetLlmRequestBodiesAsync(CurrentUser.SubjectId);
+        bodies.Count.ShouldBe(1, "Expected exactly one captured LLM request");
+
+        var root = JsonNode.Parse(bodies.Single())!.AsObject();
+        var messages = root["messages"]!.AsArray().ToList();
+        var userContent = messages
+            .Single(m => m!["role"]!.GetValue<string>() == "user")["content"]!.GetValue<string>();
+
+        return JsonNode.Parse(userContent)!.AsObject();
+    }
+
+    public Task<List<string>> GetLlmUserUserRequestsAsync() =>
+        _testRuntime.GetLlmRequestBodiesAsync(CurrentUser.SubjectId);
+
+    /// <summary>
     /// Publishes a todo item to the RabbitMQ <c>todo-message</c> queue with a unique title.
     /// The title is stored in <see cref="PublishedTodoTitle"/> so it can be matched in the list.
     /// </summary>
@@ -296,9 +397,15 @@ public class TestContext
             DateTime.UtcNow.Date.AddDays(1));
     }
 
-    public Task<IEnumerable<string>> FetchDeadLetterQueue()
-        => _testRuntime.FetchDeadLetterQueue();
+    public async ValueTask DisposeAsync()
+    {
+        await TestWiremockAdmin.ClearRequestsAsync();
+        GC.SuppressFinalize(this);
+    }
 
-    public void PurgeFromDLQ(string entity)
-        => _testRuntime.PurgeFromDLQ(entity);
+    internal Task FailLlmService() =>
+        TestWiremockAdmin.ConfigureLlmChatCompletionsForUser(HttpStatusCode.InternalServerError, CurrentUser.SubjectId, string.Empty);
+
+    internal async Task RestoreLlmService() =>
+        TestWiremockAdmin.ConfigureLlmChatCompletionsForUser(HttpStatusCode.OK, CurrentUser.SubjectId, LlmTestStubs.DefaultResponse);
 }

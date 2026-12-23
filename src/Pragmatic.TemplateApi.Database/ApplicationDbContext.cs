@@ -11,8 +11,11 @@ public class ApplicationDbContext : DbContext
 
     public virtual DbSet<TodoRecord> TodoRecords { get; set; }
 
+    public virtual DbSet<DayOverviewRecord> DayOverviewRecords { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfiguration(new TodoRecordConfiguration());
+        modelBuilder.ApplyConfiguration(new DayOverviewRecordConfiguration());
     }
 }
