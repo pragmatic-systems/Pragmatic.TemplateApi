@@ -47,9 +47,15 @@ public sealed class LlmClient : ILlmClient
 
         using (response)
         {
+            response.EnsureSuccessStatusCode();
+
             var result = await response.Content.ReadFromJsonAsync<ChatCompletionsResponse>(cancellationToken);
 
-            return result?.choices?.FirstOrDefault()?.message?.content ?? string.Empty;
+            var content = result?.choices?.FirstOrDefault()?.message?.content;
+            if (string.IsNullOrWhiteSpace(content))
+                throw new InvalidOperationException("LLM response did not contain a completion.");
+
+            return content;
         }
     }
 
