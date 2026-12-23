@@ -39,6 +39,8 @@ public static class ConfigurationExtensions
                 DelaysInSeconds = hangfire.DelaySecondsMapped
             });
 
+            GlobalJobFilters.Filters.Add(new HangfireJobMetricsFilter());
+
             options.Queues = optionsAction;
             options.WorkerCount = hangfire.WorkerCount;
             options.SchedulePollingInterval = TimeSpan.FromSeconds(hangfire.SchedulePollingIntervalSeconds);

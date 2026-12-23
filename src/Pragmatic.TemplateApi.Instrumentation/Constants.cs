@@ -4,7 +4,6 @@ public static class Roles
 {
     public const string TodoListRead = "TodoList:Read";
     public const string TodoListWrite = "TodoList:Write";
-    public const string HangfireDashboard = "Hangfire:Dashboard";
 }
 
 public static class Constants

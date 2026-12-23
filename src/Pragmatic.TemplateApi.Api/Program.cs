@@ -44,10 +44,8 @@ public class Program
             app.UseMetricServer(); // https://github.com/prometheus-net/prometheus-net
             app.UseRouting();
             app.UseHttpMetrics();
-            app.UseHangfireCookieJwt(); // Extract JWT from cookie and inject into Auth header BEFORE the JWT Bearer authentication handler runs.
             app.UseAuthentication();
             app.UseAuthorization();
-            app.UseHangfireDashboard();
             app.MapControllers();
             app.ConfigureMcp();
             app.ConfigureMcpOAuth(builder.Configuration);

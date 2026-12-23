@@ -14,7 +14,7 @@ Login is admin/password by default for local config.
   * **Add an audience mapper** and include the client name.
 * Under **Client** → **Client Details** → **Credentials**, record the **`client secret`** for later.
 * Create an app user **`todolist-user`** → Configure fully (first/last name, email required to activate), set and record the password, ensure it is **not transient** and has no pending actions.
-* Add attributes to the user: (`roles`, `TodoList:Read`), (`roles`, `TodoList:Write`), and (`roles`, `Hangfire:Dashboard`).
+* Add attributes to the user: (`roles`, `TodoList:Read`), (`roles`, `TodoList:Write`).
 
 ### Keycloak – Generate JWT
 

@@ -160,7 +160,7 @@ The realm definition lives in [`keycloak/todolist-realm.json`](keycloak/todolist
 | Client secret | `todolist-api-client-secret` |
 | User | `todolist-user` |
 | User password | `password` |
-| User roles | `TodoList:Read`, `TodoList:Write`, `Hangfire:Dashboard` (via the user `roles` attribute + `roles-mapper` on `todolist-client-dedicated`) |
+| User roles | `TodoList:Read`, `TodoList:Write` (via the user `roles` attribute + `roles-mapper` on `todolist-client-dedicated`) |
 
 
 ### Keycloak – Generate JWT
@@ -220,10 +220,10 @@ Launch the mcp enabled pi script from project root: `.\scripts\start-mcp-pi.ps1`
 * Go to **Expose an API** → Set your **`Application ID URI`** (e.g. `api://todolist`).
 * **Add a scope** to create the permission scopes.
 * **Add a Client Application** → This is the app consuming your API. For the demo, use the AppId you just created.
-* Go to **App roles** → Create roles for your application: `TodoList:Read`, `TodoList:Write`, and `Hangfire:Dashboard`.
+* Go to **App roles** → Create roles for your application: `TodoList:Read`, `TodoList:Write`.
 * Go to **Owners** → Add your root account and any relevant management accounts.
 * Go to **API Permissions** → **Add a permission** → **My APIs** → Choose your API → **Application Permissions**.
-* Select **`TodoList:Read`**, **`TodoList:Write`**, and **`Hangfire:Dashboard`**.
+* Select **`TodoList:Read`**, **`TodoList:Write`**.
 * Click **Grant Admin Consent** → This ensures the roles appear in the JWT.
 
 ### Entra ID – Generate JWT
@@ -252,7 +252,7 @@ Audience: `api://todolist`
 * Enable **"Generate client secret"**.
 * Go to **Authorization flows** → Check **"Access token – client credentials"**.
 * Go to **Token settings** → Ensure **Access Token** is enabled.
-* **Demo Hack (Lambda):** Create a **Pre Token Generation** Lambda trigger. Configure it to always inject `{"TodoList:Read": ["true"], "TodoList:Write": ["true"], "Hangfire:Dashboard": ["true"]}` into `claimsToAddOrOverride`, ignoring all user/group context.
+* **Demo Hack (Lambda):** Create a **Pre Token Generation** Lambda trigger. Configure it to always inject `{"TodoList:Read": ["true"], "TodoList:Write": ["true"]}` into `claimsToAddOrOverride`, ignoring all user/group context.
 * Attach the Lambda to your User Pool under **Triggers** → **Pre Token Generation**.
 * Test by requesting a token via **Client Credentials** flow and decoding the JWT to verify the custom claims are present.
 
