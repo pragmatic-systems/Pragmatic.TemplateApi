@@ -439,6 +439,12 @@ public class TestRuntime : IAsyncDisposable
                         { "Llm:Endpoint", $"{AuthServer}/v1" },
                         { "Llm:Model", "test-model" },
                         { "Llm:TimeoutSeconds", "30" },
+
+                        { "Hangfire:MaxAttempts", "3" },
+                        { "Hangfire:DelaySeconds:0", "0" },
+                        { "Hangfire:DelaySeconds:1", "0" },
+                        { "Hangfire:DelaySeconds:2", "0" },
+                        { "Hangfire:SchedulePollingIntervalSeconds", "1" },
                     };
 
                     b.Add(config);

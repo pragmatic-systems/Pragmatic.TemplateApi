@@ -1,4 +1,4 @@
-﻿namespace Pragmatic.TemplateApi.Core.Model;
+﻿namespace Pragmatic.TemplateApi.Core.Options;
 
 /// <summary>
 /// Local LLM settings: an OpenAI-compatible chat completions endpoint.

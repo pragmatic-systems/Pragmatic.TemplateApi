@@ -1,32 +1,33 @@
-﻿using Hangfire;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Pragmatic.TemplateApi.Core;
+using Pragmatic.TemplateApi.Core.Options;
 using Pragmatic.TemplateApi.Core.Services;
 using Pragmatic.TemplateApi.Database;
 using Pragmatic.TemplateApi.Database.Model;
 
 namespace Pragmatic.TemplateApi.Instrumentation;
 
-[AutomaticRetry(Attempts = DayOverviewJobHandler.MaxAttempts, DelaysInSeconds = [1, 5, 10])]
 public class DayOverviewJobHandler
 {
-    public const int MaxAttempts = 3;
-
     private readonly ApplicationDbContext _dbContext;
     private readonly IDayOverviewCacheStore _cacheStore;
     private readonly ILlmClient _llmClient;
+    private readonly HangfireOptions _retry;
     private readonly ILogger<DayOverviewJobHandler> _logger;
 
     public DayOverviewJobHandler(
         ApplicationDbContext dbContext,
         IDayOverviewCacheStore cacheStore,
         ILlmClient llmClient,
+        IOptions<HangfireOptions> retry,
         ILogger<DayOverviewJobHandler> logger)
     {
         _dbContext = dbContext;
         _cacheStore = cacheStore;
         _llmClient = llmClient;
+        _retry = retry.Value;
         _logger = logger;
     }
 
@@ -89,7 +90,7 @@ public class DayOverviewJobHandler
                 userId, dayKey, taskListHash, attempts);
 
             // Rethrow so Hangfire retries; once the budget is spent, park the row as Failed.
-            if (attempts >= 3)
+            if (attempts >= _retry.MaxAttempts)
                 await _cacheStore.MarkFailedAsync(row.Id, CancellationToken.None);
 
             throw;

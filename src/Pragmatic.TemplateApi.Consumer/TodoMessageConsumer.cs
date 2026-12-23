@@ -1,13 +1,10 @@
-﻿using System.Runtime.CompilerServices;
-using System.Text;
+﻿using System.Text;
 using System.Text.Json;
 using FluentValidation;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Pragmatic.CQRS;
 using Pragmatic.TemplateApi.Core.Handlers;
 using Pragmatic.TemplateApi.Core.Messages;
-using Pragmatic.TemplateApi.Core.Model;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Events;
 using RabbitMQ.Client.Exceptions;

@@ -1,6 +1,6 @@
 ﻿using System.Net.Http.Json;
 using Microsoft.Extensions.Options;
-using Pragmatic.TemplateApi.Core.Model;
+using Pragmatic.TemplateApi.Core.Options;
 
 namespace Pragmatic.TemplateApi.Core.Services;
 

@@ -13,7 +13,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Pragmatic.CQRS;
 using Pragmatic.TemplateApi.Core.Handlers;
-using Pragmatic.TemplateApi.Core.Model;
+using Pragmatic.TemplateApi.Core.Options;
 using Pragmatic.TemplateApi.Core.Services;
 using Pragmatic.TemplateApi.Core.Validators;
 using Pragmatic.TemplateApi.Database;
