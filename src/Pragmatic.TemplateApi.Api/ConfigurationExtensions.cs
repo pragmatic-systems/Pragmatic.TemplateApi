@@ -210,19 +210,4 @@ public static class ConfigurationExtensions
 
         return app;
     }
-
-    public static WebApplication UseHangfireDashboard(this WebApplication app)
-    {
-        app.UseHangfireDashboard("/hangfire/dashboard", new DashboardOptions
-        {
-            Authorization = new[]
-            {
-                new HangfireAuthorizationFilter(),
-            },
-            DisplayStorageConnectionString = false,
-            AppPath = null,
-        });
-
-        return app;
-    }
 }

@@ -6,7 +6,6 @@ using System.Text;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Polly;
-using Pragmatic.TemplateApi.Api.Auth;
 using Pragmatic.TemplateApi.Core.Model;
 using Pragmatic.TemplateApi.Database.Model;
 
@@ -67,8 +66,6 @@ public class TestContext : IAsyncDisposable
     /// The parsed JSON-RPC response of the last MCP request.
     /// </summary>
     public JsonNode? McpResponse { get; private set; }
-
-    public string? HangfireCookieValue { get; set; }
 
     public AsyncPolicy RetryPolicy { get; } = Policy
         .Handle<HttpRequestException>()
@@ -207,45 +204,6 @@ public class TestContext : IAsyncDisposable
     public void ClearCurrentUser()
     {
         CurrentUser = null;
-    }
-
-    public async Task PostHangfireLoginAsync()
-    {
-        var noRedirectOptions = new WebApplicationFactoryClientOptions { AllowAutoRedirect = false };
-
-        using var client = _testRuntime.GetSubjectApi().CreateClient(noRedirectOptions);
-        LastResponse = await RetryPolicy.ExecuteAsync(async () =>
-        {
-            if (CurrentUser != null)
-                client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", CurrentUser.UserJwt);
-
-            var result = await client.PostAsync("hangfire/login", null);
-            return result;
-        });
-    }
-
-    public async Task GetHangfireDashboardWithCookieAsync(string cookieValue)
-    {
-        using var client = _testRuntime.GetSubjectApi().CreateClient();
-        client.DefaultRequestHeaders.Add("Cookie", $"{HangfireCookieJwtMiddleware.CookieName}={cookieValue}");
-
-        LastResponse = await RetryPolicy.ExecuteAsync(async () =>
-        {
-            var result = await client.GetAsync("hangfire/dashboard");
-            return result;
-        });
-    }
-
-    public async Task PostHangfireLogoutWithCookieAsync(string cookieValue)
-    {
-        using var client = _testRuntime.GetSubjectApi().CreateClient();
-        client.DefaultRequestHeaders.Add("Cookie", $"{HangfireCookieJwtMiddleware.CookieName}={cookieValue}");
-
-        LastResponse = await RetryPolicy.ExecuteAsync(async () =>
-        {
-            var result = await client.PostAsync("hangfire/logout", null);
-            return result;
-        });
     }
 
     public async Task UploadCsvAsync(string fileName, string content)

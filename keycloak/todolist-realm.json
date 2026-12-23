@@ -111,8 +111,7 @@
       "attributes": {
         "roles": [
           "TodoList:Read",
-          "TodoList:Write",
-          "Hangfire:Dashboard"
+          "TodoList:Write"
         ]
       },
       "credentials": [
