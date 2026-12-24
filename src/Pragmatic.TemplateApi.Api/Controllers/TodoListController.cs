@@ -19,14 +19,17 @@ namespace Pragmatic.TemplateApi.Api.Controllers;
 
 [ApiController]
 [Route("todo-list")]
-public class TodoListController : ControllerBase
+public class TodoListController
+    : ControllerBase
 {
+    private readonly IBackgroundJobClient _backgroundJobClient;
     private readonly IMediator _mediator;
     private readonly AmazonS3Client _s3;
     private readonly StorageOptions _storage;
 
-    public TodoListController(IMediator mediator, AmazonS3Client s3, IOptions<StorageOptions> storage)
+    public TodoListController(IBackgroundJobClient backgroundJobClient, IMediator mediator, AmazonS3Client s3, IOptions<StorageOptions> storage)
     {
+        _backgroundJobClient = backgroundJobClient;
         _mediator = mediator;
         _s3 = s3;
         _storage = storage.Value;
@@ -97,7 +100,7 @@ public class TodoListController : ControllerBase
         });
 
         // Queue the background job to process the CSV, importing as the authenticated user.
-        BackgroundJob.Enqueue<CsvImportJobHandler>(
+        _backgroundJobClient.Enqueue<CsvImportJobHandler>(
             handler => handler.ImportCsv(objectKey, User.GetUserId()));
 
         var response = new CsvUploadResult(objectKey, "CSV uploaded and queued for import.");

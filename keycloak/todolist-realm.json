@@ -66,7 +66,7 @@
   "clientScopes": [
     {
       "name": "todolist-client-dedicated",
-      "description": "App-specific token mappers (roles attribute + audience).",
+      "description": "App-specific token mappers (sub, roles attribute + audience).",
       "protocol": "openid-connect",
       "attributes": {},
       "protocolMappers": [
@@ -95,6 +95,20 @@
             "id.token.claim": "true",
             "access.token.claim": "true"
           }
+        },
+        {
+          "name": "sub-mapper",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "sub",
+            "jsonType.label": "STRING",
+            "user.attribute": "sub",
+            "multivalued": "false",
+            "id.token.claim": "true",
+            "access.token.claim": "true"
+          }
         }
       ]
     }
@@ -109,6 +123,9 @@
       "firstName": "Todo",
       "lastName": "List User",
       "attributes": {
+        "sub": [
+          "23cc471c-fd86-4268-ac2d-e024c18c8be4"
+        ],
         "roles": [
           "TodoList:Read",
           "TodoList:Write"
