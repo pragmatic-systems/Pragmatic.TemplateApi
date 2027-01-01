@@ -25,11 +25,12 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Pragmatic.TemplateApi.Api\Pragmatic.TemplateApi.Api.csproj" />
     <ProjectReference Include="..\..\src\Pragmatic.TemplateApi.Core\Pragmatic.TemplateApi.Core.csproj" />
+    <ProjectReference Include="..\..\src\Pragmatic.TemplateApi.Instrumentation\Pragmatic.TemplateApi.Instrumentation.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
-    <None Update="scenarios\*.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="cases\**\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

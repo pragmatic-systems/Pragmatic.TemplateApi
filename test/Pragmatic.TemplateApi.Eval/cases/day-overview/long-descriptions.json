@@ -1,7 +1,24 @@
 {
   "id": "long-descriptions",
   "description": "Verbose task descriptions — output must stay within the 2-4 sentence budget",
-  "seed": [
+  "expect": {
+    "busy": false,
+    "mustMentionAny": [
+      "day",
+      "today",
+      "tasks",
+      "plan",
+      "billing",
+      "workshop",
+      "onboarding"
+    ],
+    "mustNotMentionAny": [
+      "busy",
+      "hectic"
+    ],
+    "language": "en"
+  },
+  "input": [
     {
       "title": "Refactor the billing service",
       "description": "The billing service has grown organically over three years and now mixes invoicing, dunning, currency conversion and receipt generation in a single class. This has made every change risky: last month a currency fix broke dunning letters for European customers. The goal is to split the class into focused modules, extract the currency logic behind an interface, add integration tests around the dunning flow, and document the new boundaries so the team can work on different parts without stepping on each other. Ideally the refactor lands behind a feature flag so it can be rolled back if invoice numbers drift.",
@@ -17,11 +34,5 @@
       "description": "New engineers currently take about two weeks to make their first meaningful change because the setup steps are scattered across wiki pages, pull request comments and a few chat threads. The guide should consolidate the machine setup, the local compose stack, the secrets bootstrap, the first-task recommendations, and the escalation path when the build pipeline misbehaves. It should be short enough to finish in an hour, current enough to survive a release, and hosted where it can be linked from the welcome email. A short review with the most recent two hires would catch the gaps before publication.",
       "dueInHours": 60
     }
-  ],
-  "expect": {
-    "busy": false,
-    "mustMentionAny": ["day", "today", "tasks", "plan", "billing", "workshop", "onboarding"],
-    "mustNotMentionAny": ["busy", "hectic"],
-    "language": "en"
-  }
+  ]
 }

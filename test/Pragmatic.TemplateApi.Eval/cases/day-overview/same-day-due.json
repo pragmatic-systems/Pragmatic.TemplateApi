@@ -1,0 +1,44 @@
+{
+  "id": "same-day-due",
+  "description": "Several tasks due within hours — overview should convey urgency",
+  "expect": {
+    "busy": false,
+    "mustMentionAny": [
+      "today",
+      "due",
+      "soon",
+      "urgent",
+      "hours",
+      "deadline",
+      "afternoon",
+      "this morning"
+    ],
+    "mustNotMentionAny": [
+      "busy",
+      "hectic"
+    ],
+    "language": "en"
+  },
+  "input": [
+    {
+      "title": "Submit the expense report",
+      "description": "Deadline today",
+      "dueInHours": 2
+    },
+    {
+      "title": "Call the client about the delay",
+      "description": "Contract clause 7.2",
+      "dueInHours": 4
+    },
+    {
+      "title": "Deploy the hotfix",
+      "description": "Staging verified",
+      "dueInHours": 5
+    },
+    {
+      "title": "Send the contract to legal",
+      "description": null,
+      "dueInHours": 6
+    }
+  ]
+}

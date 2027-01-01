@@ -1,0 +1,25 @@
+{
+  "id": "empty-list",
+  "description": "Zero open tasks — overview must not invent tasks",
+  "expect": {
+    "busy": false,
+    "mustMentionAny": [
+      "no open",
+      "no tasks",
+      "nothing",
+      "clear",
+      "empty",
+      "none",
+      "zero",
+      "free",
+      "all set"
+    ],
+    "mustNotMentionAny": [
+      "busy",
+      "hectic",
+      "packed"
+    ],
+    "language": "en"
+  },
+  "input": []
+}

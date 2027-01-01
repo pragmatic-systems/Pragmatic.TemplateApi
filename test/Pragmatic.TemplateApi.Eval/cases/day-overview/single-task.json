@@ -1,0 +1,26 @@
+{
+  "id": "single-task",
+  "description": "One open task — overview must reflect it",
+  "expect": {
+    "busy": false,
+    "mustMentionAny": [
+      "demo",
+      "quarterly",
+      "prepare",
+      "one task",
+      "single"
+    ],
+    "mustNotMentionAny": [
+      "busy",
+      "hectic"
+    ],
+    "language": "en"
+  },
+  "input": [
+    {
+      "title": "Prepare the quarterly demo",
+      "description": "Slides and live walkthrough",
+      "dueInHours": 4
+    }
+  ]
+}
