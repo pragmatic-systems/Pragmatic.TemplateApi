@@ -1,0 +1,29 @@
+{
+  "id": "ambiguous-names",
+  "description": "Near-duplicate titles — no hallucinated or merged tasks",
+  "expect": {
+    "busy": false,
+    "mustMentionAny": [
+      "call",
+      "bank",
+      "two"
+    ],
+    "mustNotMentionAny": [
+      "busy",
+      "hectic"
+    ],
+    "language": "en"
+  },
+  "input": [
+    {
+      "title": "Call the bank",
+      "description": "Sort out the standing order",
+      "dueInHours": 5
+    },
+    {
+      "title": "Call the bank again",
+      "description": "They missed the first call",
+      "dueInHours": 9
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "id": "boundary-5",
+  "description": "Exactly 5 open tasks — the boundary: not a busy day",
+  "expect": {
+    "busy": false,
+    "mustMentionAny": [
+      "standup",
+      "docs",
+      "refund",
+      "demo",
+      "gym",
+      "day",
+      "tasks"
+    ],
+    "mustNotMentionAny": [
+      "busy",
+      "hectic",
+      "packed"
+    ],
+    "language": "en"
+  },
+  "input": [
+    {
+      "title": "Write standup notes",
+      "description": "Blockers and progress",
+      "dueInHours": 1
+    },
+    {
+      "title": "Update API docs",
+      "description": "New pagination parameters",
+      "dueInHours": 6
+    },
+    {
+      "title": "Process the refund",
+      "description": "Invoice 8841",
+      "dueInHours": 20
+    },
+    {
+      "title": "Plan the sprint demo",
+      "description": null,
+      "dueInHours": 28
+    },
+    {
+      "title": "Renew the gym membership",
+      "description": null,
+      "dueInHours": 40
+    }
+  ]
+}
