@@ -9,10 +9,7 @@ namespace Pragmatic.TemplateApi.Eval.Harness;
 /// </summary>
 public static class CaseSource
 {
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
-    {
-        Converters = { new EvalExpectation.JsonConverter() },
-    };
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public static IReadOnlyList<(string Feature, EvalCase Case)> LoadAll(string? baseDir = null)
     {

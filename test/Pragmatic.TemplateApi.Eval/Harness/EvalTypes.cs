@@ -38,52 +38,6 @@ public sealed class EvalExpectation
     public IReadOnlyDictionary<string, JsonElement> Extras { get; init; } = new Dictionary<string, JsonElement>();
 
     public static readonly EvalExpectation Empty = new();
-
-    public sealed class JsonConverter : JsonConverter<EvalExpectation>
-    {
-        public override EvalExpectation Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-        {
-            if (reader.TokenType == JsonTokenType.Null)
-                return Empty;
-
-            using var doc = JsonDocument.ParseValue(ref reader);
-            var root = doc.RootElement;
-            var extras = new Dictionary<string, JsonElement>();
-            IReadOnlyList<string>? mustMention = null;
-            IReadOnlyList<string>? mustNotMention = null;
-            string? language = null;
-
-            foreach (var property in root.EnumerateObject())
-            {
-                switch (property.Name)
-                {
-                    case "mustMentionAny":
-                        mustMention = property.Value.Deserialize<IReadOnlyList<string>>(options);
-                        break;
-                    case "mustNotMentionAny":
-                        mustNotMention = property.Value.Deserialize<IReadOnlyList<string>>(options);
-                        break;
-                    case "language":
-                        language = property.Value.GetString();
-                        break;
-                    default:
-                        extras[property.Name] = property.Value.Clone();
-                        break;
-                }
-            }
-
-            return new EvalExpectation
-            {
-                MustMentionAny = mustMention,
-                MustNotMentionAny = mustNotMention,
-                Language = language,
-                Extras = extras,
-            };
-        }
-
-        public override void Write(Utf8JsonWriter writer, EvalExpectation value, JsonSerializerOptions options)
-            => throw new NotSupportedException("EvalExpectation is read-only.");
-    }
 }
 
 /// <summary>What a target produced for one invocation, before the checks run.</summary>
