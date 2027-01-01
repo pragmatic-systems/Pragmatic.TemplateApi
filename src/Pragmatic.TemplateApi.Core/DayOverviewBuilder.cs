@@ -16,9 +16,6 @@ public static class DayOverviewBuilder
 
     public sealed record Sample(IReadOnlyList<TodoSummary> Items, bool IsBusy, int TotalOpen);
 
-    /// <summary>
-    /// TodoRecord has no created-at column, so "oldest" is approximated by the earliest due date.
-    /// </summary>
     public static Sample SelectSample(IEnumerable<TodoRecord> open)
     {
         var ordered = open

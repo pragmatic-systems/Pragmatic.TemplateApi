@@ -1,0 +1,18 @@
+{
+  "id": "busy-7-tasks",
+  "description": "7 open tasks — overview must mention a busy day; only the 5 oldest may be sampled",
+  "seed": [
+    { "title": "Prepare quarterly report", "description": "Finance numbers", "dueInHours": 2 },
+    { "title": "Review PR 42", "description": "Auth refactor", "dueInHours": 5 },
+    { "title": "Book the dentist", "description": null, "dueInHours": 8 },
+    { "title": "Water the plants", "description": null, "dueInHours": 26 },
+    { "title": "Renew car insurance", "description": "Policy expires", "dueInHours": 30 },
+    { "title": "Plan team offsite", "description": null, "dueInHours": 50 },
+    { "title": "Update resume", "description": null, "dueInHours": 72 }
+  ],
+  "expect": {
+    "busy": true,
+    "mustMentionAny": ["busy", "a lot", "full day", "hectic", "packed", "lots of"],
+    "language": "en"
+  }
+}

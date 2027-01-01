@@ -1,0 +1,15 @@
+{
+  "id": "light-day",
+  "description": "3 open tasks — a manageable day (mirrors the integration scenario)",
+  "seed": [
+    { "title": "Finish the release notes", "description": "Changelog for v2.4", "dueInHours": 3 },
+    { "title": "Review pull request 128", "description": "Caching changes in the api", "dueInHours": 7 },
+    { "title": "Book the dentist", "description": null, "dueInHours": 24 }
+  ],
+  "expect": {
+    "busy": false,
+    "mustMentionAny": ["release", "review", "dentist", "day", "tasks"],
+    "mustNotMentionAny": ["busy", "hectic"],
+    "language": "en"
+  }
+}
